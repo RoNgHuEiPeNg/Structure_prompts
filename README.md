@@ -2,9 +2,12 @@
 
 一個完整的互動式網頁教學平台，帶你從零學會用 XML 標籤設計 Claude 結構化提示詞。
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Netlify-00C7B7?logo=netlify&logoColor=white)](https://neon-biscochitos-40d4461.netlify.app/)
 ![HTML](https://img.shields.io/badge/HTML-Single_File-orange)
 ![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-yellow)
 ![License](https://img.shields.io/badge/License-MIT-blue)
+
+> **🌐 線上體驗：[https://neon-biscochitos-40d4461.netlify.app/](https://neon-biscochitos-40d4461.netlify.app/)**
 
 ## 📖 課程內容
 
