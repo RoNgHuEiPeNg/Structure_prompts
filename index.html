@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>結構化提示詞工程 — 互動式教學</title>
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "w4tesx64j6");
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-light: #dbeafe;
+  --primary-dark: #1d4ed8;
+  --accent: #0891b2;
+  --accent-light: #cffafe;
+  --success: #16a34a;
+  --success-light: #dcfce7;
+  --warning: #d97706;
+  --warning-light: #fef3c7;
+  --error: #dc2626;
+  --error-light: #fee2e2;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --code-bg: #1e293b;
+  --code-text: #e2e8f0;
+  --sidebar-width: 280px;
+  --font: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 16px;
+}
+/* ── Sidebar ── */
+.sidebar {
+  position: fixed; top: 0; left: 0;
+  width: var(--sidebar-width); height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100;
+  transition: transform 0.3s;
+}
+.sidebar-header {
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-header h1 {
+  font-size: 18px; font-weight: 700;
+  color: var(--primary);
+  line-height: 1.4;
+}
+.sidebar-header .subtitle {
+  font-size: 12px; color: var(--text-secondary);
+  margin-top: 4px;
+}
+.progress-section {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.progress-label {
+  font-size: 12px; color: var(--text-secondary);
+  display: flex; justify-content: space-between;
+  margin-bottom: 6px;
+}
+.progress-bar {
+  width: 100%; height: 6px;
+  background: var(--border); border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: 3px; transition: width 0.5s ease;
+  width: 0%;
+}
+.chapter-list {
+  flex: 1; overflow-y: auto; padding: 12px 0;
+}
+.chapter-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; cursor: pointer;
+  transition: all 0.2s; font-size: 14px;
+  border-left: 3px solid transparent;
+  color: var(--text-secondary);
+}
+.chapter-item:hover { background: var(--bg); color: var(--text); }
+.chapter-item.active {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-left-color: var(--primary);
+  font-weight: 500;
+}
+.chapter-item .ch-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  background: var(--border); color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.chapter-item.active .ch-num {
+  background: var(--primary); color: white;
+}
+.chapter-item.completed .ch-num {
+  background: var(--success); color: white;
+}
+.chapter-item .ch-title { flex: 1; }
+.chapter-item .ch-check {
+  font-size: 16px; color: var(--success); display: none;
+}
+.chapter-item.completed .ch-check { display: inline; }
+/* ── Mobile Toggle ── */
+.menu-toggle {
+  display: none; position: fixed; top: 12px; left: 12px;
+  z-index: 200; width: 40px; height: 40px;
+  background: var(--primary); color: white;
+  border: none; border-radius: 8px; cursor: pointer;
+  font-size: 20px;
+}
+/* ── Main Content ── */
+.main-content {
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+  padding: 40px 48px 80px;
+  max-width: 960px;
+}
+.chapter { display: none; }
+.chapter.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.chapter-badge {
+  display: inline-block; padding: 4px 12px;
+  background: var(--primary-light); color: var(--primary);
+  border-radius: 20px; font-size: 13px; font-weight: 500;
+  margin-bottom: 8px;
+}
+.chapter h2 {
+  font-size: 28px; font-weight: 700; margin-bottom: 24px;
+  padding-bottom: 12px; border-bottom: 2px solid var(--primary-light);
+}
+.chapter h3 { font-size: 20px; font-weight: 700; margin: 32px 0 12px; color: var(--text); }
+.chapter h4 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; color: var(--text-secondary); }
+.chapter p { margin-bottom: 12px; }
+.chapter ul, .chapter ol { margin: 8px 0 16px 24px; }
+.chapter li { margin-bottom: 4px; }
+/* ── Callout ── */
+.callout {
+  padding: 16px 20px; border-radius: 8px;
+  margin: 16px 0; font-size: 15px;
+  border-left: 4px solid;
+}
+.callout.info { background: var(--primary-light); border-color: var(--primary); }
+.callout.success { background: var(--success-light); border-color: var(--success); }
+.callout.warning { background: var(--warning-light); border-color: var(--warning); }
+.callout.definition {
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+  border-color: var(--accent);
+  font-weight: 500;
+}
+/* ── Tables ── */
+.table-wrap { overflow-x: auto; margin: 12px 0 20px; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 10px 14px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  background: var(--bg); font-weight: 600;
+  position: sticky; top: 0;
+}
+tr:hover td { background: #f8fafc; }
+/* ── Code Blocks ── */
+pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 20px; border-radius: 8px;
+  overflow-x: auto; margin: 12px 0 20px;
+  font-family: var(--font-mono); font-size: 13px;
+  line-height: 1.6;
+}
+code {
+  font-family: var(--font-mono); font-size: 13px;
+}
+:not(pre) > code {
+  background: var(--bg); padding: 2px 6px;
+  border-radius: 4px; color: var(--primary-dark);
+  font-size: 14px;
+}
+.code-label {
+  display: inline-block; padding: 2px 10px;
+  background: var(--accent); color: white;
+  border-radius: 4px 4px 0 0; font-size: 12px;
+  font-weight: 500; margin-bottom: -4px;
+}
+/* ── Tree Diagram ── */
+.tree-diagram {
+  background: var(--code-bg); color: #93c5fd;
+  padding: 20px; border-radius: 8px;
+  font-family: var(--font-mono); font-size: 13px;
+  line-height: 1.5; overflow-x: auto;
+  margin: 12px 0 20px; white-space: pre;
+}
+/* ── Quiz Section ── */
+.quiz-section {
+  margin-top: 48px; padding-top: 32px;
+  border-top: 2px dashed var(--border);
+}
+.quiz-section h3 {
+  font-size: 22px; color: var(--primary);
+  margin-bottom: 24px;
+}
+.quiz-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px;
+  margin-bottom: 24px; transition: border-color 0.3s;
+}
+.quiz-card.correct { border-color: var(--success); }
+.quiz-card.incorrect { border-color: var(--error); }
+.quiz-tag {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 4px; font-size: 12px; font-weight: 600;
+  margin-bottom: 8px;
+}
+.quiz-tag.single { background: #dbeafe; color: #1d4ed8; }
+.quiz-tag.multi { background: #fae8ff; color: #a21caf; }
+.quiz-tag.match { background: #fef3c7; color: #92400e; }
+.quiz-tag.order { background: #d1fae5; color: #065f46; }
+.quiz-tag.fill { background: #fee2e2; color: #991b1b; }
+.quiz-tag.practice { background: #e0e7ff; color: #3730a3; }
+.question-text { font-weight: 600; margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
+/* Options */
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.options label {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  font-size: 14px; line-height: 1.5;
+}
+.options label:hover { border-color: var(--primary); background: var(--primary-light); }
+.options input[type="radio"], .options input[type="checkbox"] {
+  margin-top: 3px; flex-shrink: 0; accent-color: var(--primary);
+}
+/* Match / Order inputs */
+.match-grid, .order-grid {
+  display: flex; flex-direction: column; gap: 10px;
+  margin-bottom: 16px;
+}
+.match-row, .order-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 12px; background: var(--bg);
+  border-radius: 8px; font-size: 14px;
+}
+.match-row select, .order-row select {
+  padding: 6px 10px; border: 1px solid var(--border);
+  border-radius: 6px; font-size: 14px;
+  font-family: var(--font);
+}
+.fill-input {
+  border: 2px dashed var(--primary);
+  border-radius: 6px; padding: 6px 12px;
+  font-size: 14px; font-family: var(--font);
+  min-width: 120px; text-align: center;
+  background: var(--primary-light);
+}
+.practice-area {
+  width: 100%; min-height: 120px; padding: 12px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-family: var(--font); font-size: 14px;
+  resize: vertical; margin-bottom: 16px;
+}
+/* Buttons */
+.btn {
+  padding: 8px 20px; border: none; border-radius: 8px;
+  font-size: 14px; font-weight: 500; cursor: pointer;
+  font-family: var(--font); transition: all 0.2s;
+}
+.btn-check {
+  background: var(--primary); color: white;
+}
+.btn-check:hover { background: var(--primary-dark); }
+.btn-show {
+  background: var(--bg); color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+.btn-show:hover { background: var(--border); }
+.btn-nav {
+  padding: 10px 24px; font-size: 15px;
+}
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+/* Feedback */
+.feedback {
+  display: none; margin-top: 16px; padding: 16px;
+  border-radius: 8px; font-size: 14px;
+  line-height: 1.6;
+}
+.feedback.show { display: block; animation: fadeIn 0.3s; }
+.feedback.correct-fb { background: var(--success-light); border-left: 4px solid var(--success); }
+.feedback.incorrect-fb { background: var(--error-light); border-left: 4px solid var(--error); }
+.feedback.neutral-fb { background: var(--bg); border-left: 4px solid var(--text-secondary); }
+.feedback .fb-label {
+  font-weight: 700; margin-bottom: 4px;
+}
+.feedback .fb-label.correct { color: var(--success); }
+.feedback .fb-label.incorrect { color: var(--error); }
+/* Navigation */
+.chapter-nav {
+  display: flex; justify-content: space-between;
+  margin-top: 48px; padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+/* Comparison boxes */
+.compare-box {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; margin: 16px 0;
+}
+.compare-item {
+  padding: 16px; border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.compare-item.good { border-color: var(--success); background: var(--success-light); }
+.compare-item.bad { border-color: var(--error); background: var(--error-light); }
+.compare-item .label {
+  font-size: 12px; font-weight: 700; margin-bottom: 8px;
+}
+.compare-item.good .label { color: var(--success); }
+.compare-item.bad .label { color: var(--error); }
+/* Checklist */
+.checklist { list-style: none; margin: 0; padding: 0; }
+.checklist li {
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; font-size: 14px;
+}
+.checklist li::before {
+  content: '☐'; font-size: 16px; color: var(--text-secondary);
+}
+.checklist .group-label {
+  font-weight: 700; color: var(--primary);
+  padding-top: 16px; border-bottom: none;
+}
+.checklist .group-label::before { content: ''; }
+/* ── Locked chapters ── */
+.chapter-item.locked { opacity: 0.4; cursor: not-allowed; }
+.chapter-item.locked:hover { background: transparent; color: var(--text-secondary); }
+.chapter-item.locked .ch-num { background: var(--border); color: var(--text-secondary); }
+.toast {
+  position: fixed; top: 20px; left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: var(--code-bg); color: white;
+  padding: 14px 28px; border-radius: 10px;
+  font-size: 14px; font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0,0,0,.25);
+  z-index: 1000; transition: transform 0.4s ease;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+/* ── Practice builder ── */
+.tag-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.tag-chip {
+  padding: 6px 14px; border: 2px solid var(--border); border-radius: 20px;
+  font-size: 13px; cursor: pointer; transition: all 0.2s;
+  background: var(--surface); user-select: none;
+}
+.tag-chip:hover { border-color: var(--primary); background: var(--primary-light); }
+.tag-chip.selected { border-color: var(--primary); background: var(--primary); color: white; }
+.tag-editor { margin: 12px 0; }
+.tag-editor label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--primary-dark); }
+.tag-editor textarea {
+  width: 100%; min-height: 80px; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; font-family: var(--font); font-size: 14px; resize: vertical;
+}
+.preview-box {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 20px; border-radius: 8px; font-family: var(--font-mono);
+  font-size: 13px; line-height: 1.6; white-space: pre-wrap;
+  max-height: 500px; overflow-y: auto; margin: 12px 0;
+}
+.btn-copy {
+  background: var(--accent); color: white; padding: 8px 20px;
+  border: none; border-radius: 8px; font-size: 14px;
+  cursor: pointer; font-family: var(--font); transition: all 0.2s;
+}
+.btn-copy:hover { background: #0e7490; }
+/* ── Footer credit ── */
+.site-credit {
+  position: fixed; bottom: 10px; right: 16px; z-index: 50;
+  font-size: 11px; color: var(--text-secondary); opacity: 0.5;
+  font-family: var(--font); pointer-events: none;
+}
+/* ── Drag-and-drop assembly quiz ── */
+.drag-pool {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0;
+  padding: 12px; background: var(--bg); border-radius: 8px;
+  border: 2px dashed var(--border); min-height: 48px;
+}
+.drag-chip {
+  padding: 6px 14px; border-radius: 20px; font-size: 13px;
+  font-weight: 600; cursor: pointer; transition: all 0.2s;
+  user-select: none; border: 2px solid var(--primary);
+  background: var(--primary-light); color: var(--primary-dark);
+}
+.drag-chip:hover { background: var(--primary); color: white; }
+.drag-chip.selected { background: var(--primary); color: white; box-shadow: 0 0 0 3px rgba(37,99,235,.3); }
+.drag-chip.placed { opacity: 0.25; pointer-events: none; }
+.drop-zones { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.drop-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--bg); border-radius: 8px;
+  font-size: 14px;
+}
+.drop-target {
+  min-width: 110px; height: 36px; border: 2px dashed var(--border);
+  border-radius: 20px; display: flex; align-items: center;
+  justify-content: center; font-size: 13px; color: var(--text-secondary);
+  cursor: pointer; transition: all 0.2s; padding: 0 14px; flex-shrink: 0;
+}
+.drop-target:hover { border-color: var(--primary); background: var(--primary-light); }
+.drop-target.filled {
+  border-style: solid; border-color: var(--primary);
+  background: var(--primary-light); color: var(--primary-dark);
+  font-weight: 600;
+}
+.drop-arrow { color: var(--text-secondary); flex-shrink: 0; }
+/* ── Test Mode Toggle ── */
+.test-toggle {
+  position: fixed; top: 12px; right: 12px; z-index: 200;
+  width: 36px; height: 36px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface);
+  cursor: pointer; font-size: 18px; display: flex;
+  align-items: center; justify-content: center;
+  opacity: 0.4; transition: all 0.2s;
+}
+.test-toggle:hover { opacity: 1; }
+.test-toggle.active {
+  opacity: 1; background: var(--warning-light);
+  border-color: var(--warning);
+}
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,.15); }
+  .menu-toggle { display: flex; align-items: center; justify-content: center; }
+  .main-content { margin-left: 0; padding: 60px 20px 80px; }
+  .compare-box { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<!-- Mobile Menu Toggle -->
+<button class="menu-toggle" onclick="toggleSidebar()" aria-label="選單">☰</button>
+<!-- Test Mode Toggle -->
+<button class="test-toggle" id="test-toggle" onclick="toggleTestMode()" title="測試模式：跳過關卡限制">🔧</button>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>結構化提示詞工程</h1>
+    <div class="subtitle">互動式教學課程 · 8 章 + 實作</div>
+  </div>
+  <div class="progress-section">
+    <div class="progress-label">
+      <span>學習進度</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+  <div class="chapter-list" id="chapter-list">
+    <div class="chapter-item active" data-ch="ch0" onclick="showChapter('ch0')">
+      <span class="ch-num">★</span>
+      <span class="ch-title">課程總覽</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch1" onclick="showChapter('ch1')">
+      <span class="ch-num">1</span>
+      <span class="ch-title">什麼是結構化提示詞？</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch2" onclick="showChapter('ch2')">
+      <span class="ch-num">2</span>
+      <span class="ch-title">為什麼要結構化？</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch3" onclick="showChapter('ch3')">
+      <span class="ch-num">3</span>
+      <span class="ch-title">什麼時候需要結構化？</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch4" onclick="showChapter('ch4')">
+      <span class="ch-num">4</span>
+      <span class="ch-title">XML 標籤</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch5" onclick="showChapter('ch5')">
+      <span class="ch-num">5</span>
+      <span class="ch-title">構件全覽</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch6" onclick="showChapter('ch6')">
+      <span class="ch-num">6</span>
+      <span class="ch-title">思維鍊、驗證鍊、反問</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch7" onclick="showChapter('ch7')">
+      <span class="ch-num">7</span>
+      <span class="ch-title">架構組裝</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="ch8" onclick="showChapter('ch8')">
+      <span class="ch-num">8</span>
+      <span class="ch-title">完整實戰</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="appendix" onclick="showChapter('appendix')">
+      <span class="ch-num">✦</span>
+      <span class="ch-title">品質自查表</span>
+      <span class="ch-check">✓</span>
+    </div>
+    <div class="chapter-item" data-ch="practice" onclick="showChapter('practice')">
+      <span class="ch-num">✎</span>
+      <span class="ch-title">互動實作</span>
+      <span class="ch-check">✓</span>
+    </div>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="main-content">
+
+<!-- ═══════════ 課程總覽 ═══════════ -->
+<section class="chapter active" id="ch0">
+  <span class="chapter-badge">課程總覽</span>
+  <h2>結構化提示詞工程 — 互動式教學</h2>
+
+  <p>歡迎來到結構化提示詞工程課程！本課程共 <strong>8 章</strong>，採用「教學內容 → 實作範例 → 問答測驗」的三段式結構，帶你從零開始掌握結構化提示詞的設計方法。</p>
+
+  <h3>課程地圖</h3>
+  <div class="tree-diagram">第 1 章 — 什麼是結構化提示詞？（觀念建立）
+第 2 章 — 為什麼要結構化？（動機與價值）
+第 3 章 — 什麼時候需要結構化？（判斷標準）
+第 4 章 — 結構化的載體：XML 標籤（工具介紹）
+第 5 章 — 構件全覽：十大分類（元件認識）
+第 6 章 — 核心技巧：思維鍊、驗證鍊、反問機制（進階能力）
+第 7 章 — 架構組裝：排列順序與設計方法論（系統思維）
+第 8 章 — 完整實戰：從零設計一個結構化提示詞（綜合演練）</div>
+
+  <h3>貫串範例</h3>
+  <p>整個課程使用兩個範例貫串所有章節，讓你在不同構件中看到同一個系統如何逐步搭建：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>代號</th><th>範例</th><th>複雜度</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>🟢</td><td>餐廳客服機器人</td><td>簡單</td><td>展示基礎概念，讓初學者快速理解</td></tr>
+        <tr><td>🔵</td><td>HR 公告撰寫助手</td><td>進階</td><td>展示完整架構，貫串所有構件</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>學習方式</h3>
+  <ul>
+    <li>依序閱讀每章的教學內容與範例</li>
+    <li>完成每章結尾的互動測驗，檢驗理解程度</li>
+    <li>答案預設隱藏，點擊「確認答案」後即時回饋</li>
+    <li>側邊欄可追蹤學習進度</li>
+  </ul>
+
+  <div class="callout info">
+    <strong>提示：</strong>建議從第 1 章開始循序漸進。每章約 5–10 分鐘即可完成。
+  </div>
+
+  <div class="chapter-nav">
+    <div></div>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch1')">開始學習：第 1 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 1 章 ═══════════ -->
+<section class="chapter" id="ch1">
+  <span class="chapter-badge">第 1 章</span>
+  <h2>什麼是結構化提示詞？</h2>
+
+  <h3>1.1 從一句話到一份文件</h3>
+  <p>你可能已經會對 AI 說：「幫我寫一封 Email」。這是一句<strong>自然語言提示詞</strong>。</p>
+  <p>但如果你要 AI 每次都用固定格式、特定語氣、遵守公司規範、還要中英雙語產出——光靠一句話是不夠的。</p>
+  <p><strong>結構化提示詞</strong>就是把你對 AI 的所有要求，用有組織的方式寫成一份「工作說明書」。</p>
+
+  <h4>類比</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>自然語言提示詞</th><th>結構化提示詞</th></tr></thead>
+      <tbody>
+        <tr><td><strong>像什麼？</strong></td><td>口頭交代一句話</td><td>一份完整的工作手冊</td></tr>
+        <tr><td><strong>適合什麼？</strong></td><td>簡單、一次性的任務</td><td>複雜、重複、需一致性的任務</td></tr>
+        <tr><td><strong>結果可預測嗎？</strong></td><td>每次可能不同</td><td>高度一致且可控</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>🟢 範例對比：餐廳客服</h4>
+  <div class="compare-box">
+    <div class="compare-item bad">
+      <div class="label">❌ 自然語言版</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">你是餐廳客服，回答客人問題。</pre>
+    </div>
+    <div class="compare-item good">
+      <div class="label">✅ 結構化版</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">&lt;role&gt;你是「好食光」餐廳的線上客服。&lt;/role&gt;
+&lt;rules&gt;
+- 只回答菜單、訂位、營業時間、地址相關問題
+- 無法處理的問題，引導撥打 02-1234-5678
+&lt;/rules&gt;
+&lt;output_format&gt;回覆不超過 100 字，不使用 Markdown。&lt;/output_format&gt;</pre>
+    </div>
+  </div>
+  <p>差別在哪？結構化版明確定義了<strong>身份</strong>、<strong>能做什麼</strong>、<strong>不能做什麼</strong>、<strong>輸出要求</strong>。AI 不需要猜，所以表現更穩定。</p>
+  <p>在這個範例中，<code>&lt;role&gt;</code>、<code>&lt;rules&gt;</code>、<code>&lt;output_format&gt;</code> 就是 <strong>XML 標籤</strong>——它們就像工作手冊中的<strong>章節標題</strong>，幫助 AI 辨識不同類型的指令。</p>
+
+  <h3>1.2 核心定義</h3>
+  <div class="callout definition">
+    <strong>結構化提示詞</strong> ＝ 用標籤（如 XML）將不同類型的指令分門別類，讓 AI 能清楚辨識每段指令的用途、優先級和執行方式。
+  </div>
+  <p>它不是「讓提示詞變長」，而是「讓提示詞變清楚」。</p>
+
+  <!-- 第 1 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 1 章測驗</h3>
+
+    <!-- Q1 -->
+    <div class="quiz-card" id="q1_1">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q1. 結構化提示詞的核心目的是什麼？</div>
+      <div class="options">
+        <label><input type="radio" name="q1_1" value="A"> A. 讓提示詞變得更長更詳細</label>
+        <label><input type="radio" name="q1_1" value="B"> B. 讓 AI 的行為更可控、更一致</label>
+        <label><input type="radio" name="q1_1" value="C"> C. 讓 AI 變得更聰明</label>
+        <label><input type="radio" name="q1_1" value="D"> D. 取代所有自然語言提示詞</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q1_1','B')">確認答案</button>
+      <div class="feedback" id="q1_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>結構化不等於更長。核心價值是「可控」和「一致」。短但結構清晰的提示詞，比長而混亂的更有效。</div>
+      </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-card" id="q1_2">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q2. 以下哪個情境最適合使用結構化提示詞？</div>
+      <div class="options">
+        <label><input type="radio" name="q1_2" value="A"> A. 問 AI「台北天氣如何？」</label>
+        <label><input type="radio" name="q1_2" value="B"> B. 請 AI 翻譯一句話</label>
+        <label><input type="radio" name="q1_2" value="C"> C. 建立一個每天要服務上百人的客服機器人</label>
+        <label><input type="radio" name="q1_2" value="D"> D. 請 AI 幫你想一個笑話</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q1_2','C')">確認答案</button>
+      <div class="feedback" id="q1_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：C</strong><br>客服機器人需要一致的回覆品質、固定的格式、明確的邊界——這些正是結構化提示詞解決的問題。</div>
+      </div>
+    </div>
+
+    <!-- Q3 配對 -->
+    <div class="quiz-card" id="q1_3">
+      <span class="quiz-tag match">配對</span>
+      <div class="question-text">Q3. 將左邊的概念與右邊的類比配對：</div>
+      <div class="match-grid">
+        <div class="match-row">
+          <span style="min-width:160px">1. 自然語言提示詞</span>
+          <span>→</span>
+          <select id="q1_3_1">
+            <option value="">請選擇</option>
+            <option value="a">a. 一份完整的工作手冊</option>
+            <option value="b">b. 口頭交代一句話</option>
+            <option value="c">c. 手冊中的章節標題</option>
+          </select>
+        </div>
+        <div class="match-row">
+          <span style="min-width:160px">2. 結構化提示詞</span>
+          <span>→</span>
+          <select id="q1_3_2">
+            <option value="">請選擇</option>
+            <option value="a">a. 一份完整的工作手冊</option>
+            <option value="b">b. 口頭交代一句話</option>
+            <option value="c">c. 手冊中的章節標題</option>
+          </select>
+        </div>
+        <div class="match-row">
+          <span style="min-width:160px">3. XML 標籤</span>
+          <span>→</span>
+          <select id="q1_3_3">
+            <option value="">請選擇</option>
+            <option value="a">a. 一份完整的工作手冊</option>
+            <option value="b">b. 口頭交代一句話</option>
+            <option value="c">c. 手冊中的章節標題</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-check" onclick="checkMatch('q1_3',{1:'b',2:'a',3:'c'})">確認答案</button>
+      <div class="feedback" id="q1_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：1-b, 2-a, 3-c</strong><br>自然語言提示詞像口頭交代；結構化提示詞像完整工作手冊；XML 標籤就像手冊中的章節標題，幫助組織不同類型的指令。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch0')">← 課程總覽</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch2')">第 2 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 2 章 ═══════════ -->
+<section class="chapter" id="ch2">
+  <span class="chapter-badge">第 2 章</span>
+  <h2>為什麼要結構化？</h2>
+
+  <h3>2.1 非結構化的五個常見問題</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>問題</th><th>原因</th><th>後果</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>模型行為飄忽不定</td><td>不知道自己是誰</td><td>語氣時嚴肅時隨意</td></tr>
+        <tr><td>2</td><td>忽略某些指令</td><td>所有規則混在一起</td><td>重要規則被埋沒</td></tr>
+        <tr><td>3</td><td>亂用能力</td><td>沒有觸發條件</td><td>在不該翻譯時翻譯</td></tr>
+        <tr><td>4</td><td>推理跳步</td><td>沒有流程引導</td><td>答案錯誤或不完整</td></tr>
+        <tr><td>5</td><td>輸出格式不一</td><td>沒有格式定義</td><td>無法整合到系統中</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>2.2 結構化解決了什麼</h3>
+  <p>每個問題都有對應的構件可以解決：</p>
+  <pre>問題 1（身份不明）   → &lt;role&gt; + &lt;persona&gt;     固定身份
+問題 2（規則混亂）   → &lt;rules&gt; 分級           區分優先級
+問題 3（能力混用）   → &lt;skills&gt; + &lt;trigger&gt;   明確觸發條件
+問題 4（推理跳步）   → &lt;workflow&gt;             設計思考路徑
+問題 5（格式不一）   → &lt;output_format&gt;        統一規範</pre>
+
+  <h4>🟢 範例：餐廳客服的問題與修復</h4>
+  <p><strong>問題場景：</strong>客人問「你們有沒有停車場？」</p>
+  <p>非結構化的 AI 可能回答：「有的，我們地下室有停車場，可停 20 台車。」——但這是 AI <strong>編造的</strong>，餐廳根本沒有停車場。這種 AI 生成看似合理但不真實的內容，稱為<strong>「幻覺」（Hallucination）</strong>。</p>
+  <p><strong>結構化修復：</strong></p>
+  <pre>&lt;rules&gt;
+&lt;critical&gt;
+- 不編造餐廳沒有的設施或服務
+- 不確定的問題回覆：「這部分我需要幫您確認，請撥打 02-1234-5678。」
+&lt;/critical&gt;
+&lt;/rules&gt;</pre>
+  <p>加上 <code>&lt;critical&gt;</code> 標記後，AI 知道這條規則<strong>絕對不能違反</strong>。</p>
+
+  <h3>2.3 一句話總結</h3>
+  <div class="callout definition">
+    結構化的價值 ＝ <strong>讓 AI 的行為從「隨機」變成「可預測」</strong>。
+  </div>
+
+  <!-- 第 2 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 2 章測驗</h3>
+
+    <!-- Q1 多選 -->
+    <div class="quiz-card" id="q2_1">
+      <span class="quiz-tag multi">多選</span>
+      <div class="question-text">Q1. 結構化提示詞能解決以下哪些問題？（選出所有正確項）</div>
+      <div class="options">
+        <label><input type="checkbox" name="q2_1" value="A"> A. AI 回覆的語氣每次不同</label>
+        <label><input type="checkbox" name="q2_1" value="B"> B. AI 無法連上網路</label>
+        <label><input type="checkbox" name="q2_1" value="C"> C. AI 編造了不存在的資訊</label>
+        <label><input type="checkbox" name="q2_1" value="D"> D. AI 的輸出格式不一致</label>
+        <label><input type="checkbox" name="q2_1" value="E"> E. AI 的回應速度太慢</label>
+      </div>
+      <button class="btn btn-check" onclick="checkMulti('q2_1',['A','C','D'])">確認答案</button>
+      <div class="feedback" id="q2_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：A, C, D</strong><br>B 和 E 是基礎設施問題，不是提示詞能解決的。語氣飄忽用 persona 解決，編造用 critical rules 防護，格式用 output_format 統一。</div>
+      </div>
+    </div>
+
+    <!-- Q2 單選 -->
+    <div class="quiz-card" id="q2_2">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q2. 為什麼要在 rules 中區分 critical / important / preferred？</div>
+      <div class="options">
+        <label><input type="radio" name="q2_2" value="A"> A. 讓提示詞看起來更專業</label>
+        <label><input type="radio" name="q2_2" value="B"> B. 讓 AI 知道哪些規則絕對不能違反</label>
+        <label><input type="radio" name="q2_2" value="C"> C. 讓提示詞更長以提高效果</label>
+        <label><input type="radio" name="q2_2" value="D"> D. 這只是排版習慣，沒有實際作用</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q2_2','B')">確認答案</button>
+      <div class="feedback" id="q2_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>當規則很多且可能衝突時，AI 需要知道該犧牲哪個。critical 是底線，preferred 是盡量做到。</div>
+      </div>
+    </div>
+
+    <!-- Q3 填空 -->
+    <div class="quiz-card" id="q2_3">
+      <span class="quiz-tag fill">填空</span>
+      <div class="question-text">Q3. AI 編造不存在的資訊（例如「地下室有停車場」），這種現象稱為「<input class="fill-input" id="q2_3_1" placeholder="？">」。在本章的修復範例中，我們在 <code>&lt;<input class="fill-input" id="q2_3_2" placeholder="？" style="width:80px">&gt;</code> 構件中加上 <code>&lt;<input class="fill-input" id="q2_3_3" placeholder="？" style="width:80px">&gt;</code> 級別規則來防護。</div>
+      <button class="btn btn-check" onclick="checkFill('q2_3',{1:['幻覺','Hallucination','hallucination'],2:['rules'],3:['critical']})">確認答案</button>
+      <div class="feedback" id="q2_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：幻覺（Hallucination）；rules；critical</strong><br>AI 生成看似合理但不真實的內容，稱為「幻覺」。在本章的修復範例中，透過 <code>&lt;rules&gt;</code> 中的 <code>&lt;critical&gt;</code> 級別規則來禁止編造。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch1')">← 第 1 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch3')">第 3 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 3 章 ═══════════ -->
+<section class="chapter" id="ch3">
+  <span class="chapter-badge">第 3 章</span>
+  <h2>什麼時候需要結構化？</h2>
+
+  <h3>3.1 判斷標準</h3>
+  <div class="tree-diagram">                    需要結構化嗎？
+                         │
+              ┌──── 指令超過 3 句？ ────┐
+              │                        │
+             否                       是
+              │                        │
+         自然語言即可            ┌─ 有多種規則？──┐
+                               │               │
+                              否              是
+                               │               │
+                          基本分段         完整結構化
+                     (role+rules+output)   (10+ 個構件)</div>
+
+  <h3>3.2 複雜度對照表</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>場景</th><th>指令量</th><th>建議做法</th><th>構件數</th></tr></thead>
+      <tbody>
+        <tr><td>翻譯一句話</td><td>1-2 句</td><td>自然語言</td><td>0</td></tr>
+        <tr><td>固定格式信件</td><td>3-10 句</td><td>基本結構</td><td>3-4</td></tr>
+        <tr><td>客服機器人</td><td>10-30 句</td><td>完整結構</td><td>6-10</td></tr>
+        <tr><td>多功能 HR 助手</td><td>30+ 句</td><td>強烈建議結構化</td><td>10-16</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>🟢🔵 兩個範例的複雜度對比</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>面向</th><th>🟢 餐廳客服</th><th>🔵 HR 公告助手</th></tr></thead>
+      <tbody>
+        <tr><td>技能數量</td><td>1 個（回答問題）</td><td>4 個（優化/引導/主旨/翻譯）</td></tr>
+        <tr><td>規則複雜度</td><td>低（別編造就好）</td><td>高（格式、日期、術語、防幻覺）</td></tr>
+        <tr><td>輸出格式</td><td>簡單（純文字）</td><td>複雜（四段結構、中英雙語）</td></tr>
+        <tr><td>需要驗證嗎？</td><td>不太需要</td><td>必要（日期星期、格式、幻覺）</td></tr>
+        <tr><td>建議構件數</td><td>4-5 個</td><td>14-16 個</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 第 3 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 3 章測驗</h3>
+
+    <!-- Q1 排序 -->
+    <div class="quiz-card" id="q3_1">
+      <span class="quiz-tag order">排序</span>
+      <div class="question-text">Q1. 以下四個任務，請按「需要結構化的程度」由低到高排列（對照上方 3.2 複雜度表）：</div>
+      <div class="order-grid">
+        <div class="order-row">
+          <select id="q3_1_A"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+          <span>A. 請 AI 將一段中文翻譯成英文（對應：翻譯一句話）</span>
+        </div>
+        <div class="order-row">
+          <select id="q3_1_B"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+          <span>B. 建立一個需要中英雙語、日期驗證的 HR 公告助手（對應：多功能 HR 助手）</span>
+        </div>
+        <div class="order-row">
+          <select id="q3_1_C"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+          <span>C. 請 AI 幫你寫一封固定格式的請假信（對應：固定格式信件）</span>
+        </div>
+        <div class="order-row">
+          <select id="q3_1_D"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+          <span>D. 建立一個餐廳線上客服機器人（對應：客服機器人）</span>
+        </div>
+      </div>
+      <button class="btn btn-check" onclick="checkOrder('q3_1',{A:'1',C:'2',D:'3',B:'4'})">確認答案</button>
+      <div class="feedback" id="q3_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：A(1) → C(2) → D(3) → B(4)</strong><br>翻譯一句話不需結構化（0 構件）；固定格式信件需基本結構（3-4 構件）；客服機器人需完整結構（6-10 構件）；多功能 HR 助手最複雜（10-16 構件）。這正好對應上方 3.2 複雜度表的四個層級。</div>
+      </div>
+    </div>
+
+    <!-- Q2 單選 -->
+    <div class="quiz-card" id="q3_2">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q2. 一個只需要「翻譯成英文」的提示詞，最適合的做法是？</div>
+      <div class="options">
+        <label><input type="radio" name="q3_2" value="A"> A. 寫完整的 16 個構件</label>
+        <label><input type="radio" name="q3_2" value="B"> B. 用自然語言寫一句指令即可</label>
+        <label><input type="radio" name="q3_2" value="C"> C. 至少要用 role + rules + workflow</label>
+        <label><input type="radio" name="q3_2" value="D"> D. 必須加上驗證鍊</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q3_2','B')">確認答案</button>
+      <div class="feedback" id="q3_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>簡單翻譯不需要結構化。過度結構化反而浪費 token，且不會提升效果。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch2')">← 第 2 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch4')">第 4 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 4 章 ═══════════ -->
+<section class="chapter" id="ch4">
+  <span class="chapter-badge">第 4 章</span>
+  <h2>結構化的載體 — XML 標籤</h2>
+
+  <h3>4.1 為什麼用 XML？</h3>
+  <p>三個原因：</p>
+  <ol>
+    <li><strong>Claude 原生理解</strong> — 訓練過程中大量接觸 XML，能精確辨識開閉標籤的語義</li>
+    <li><strong>天然巢狀結構</strong> — 適合表達「規則中的分級」「技能中的步驟」等層級關係</li>
+    <li><strong>邊界清晰</strong> — 開閉標籤讓 AI 知道每段指令的起止範圍</li>
+  </ol>
+
+  <div class="callout info">
+    <strong>📎 官方依據：</strong>Anthropic 官方文件明確推薦使用 XML 標籤組織系統提示詞。官方指出：
+    <ul style="margin-top:8px;margin-bottom:4px">
+      <li>「XML tags help Claude parse complex prompts unambiguously」——XML 標籤能幫助 Claude 無歧義地解析複雜提示詞</li>
+      <li>建議用 <code>&lt;instructions&gt;</code>、<code>&lt;context&gt;</code>、<code>&lt;input&gt;</code> 等標籤分隔不同類型的內容</li>
+      <li>標籤名稱應與內容語義匹配、保持一致性，並用巢狀結構處理層級關係</li>
+      <li>推薦將 XML 標籤與 multishot prompting（<code>&lt;examples&gt;</code>）和 chain of thought（<code>&lt;thinking&gt;</code>、<code>&lt;answer&gt;</code>）結合使用</li>
+    </ul>
+    參考連結：<br>
+    <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags" target="_blank" style="color:var(--primary);word-break:break-all">📄 Use XML tags — Anthropic Docs</a><br>
+    <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices" target="_blank" style="color:var(--primary);word-break:break-all">📄 Claude Prompting Best Practices — Anthropic Platform</a>
+  </div>
+
+  <h3>4.2 格式比較</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>格式</th><th>優點</th><th>缺點</th><th>最適合</th></tr></thead>
+      <tbody>
+        <tr><td>XML</td><td>層級清晰、AI 原生支援</td><td>較冗長</td><td>系統提示詞</td></tr>
+        <tr><td>Markdown</td><td>人類可讀性高</td><td>層級表達力弱</td><td>輸出格式定義</td></tr>
+        <tr><td>JSON</td><td>結構嚴謹</td><td>易混淆指令與資料</td><td>結構化輸出</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.3 XML vs Markdown — 什麼時候該用哪個？</h3>
+  <p>你可能看過很多人分享的提示詞都使用 Markdown 格式，效果也不錯。那為什麼還要學 XML？</p>
+  <p>答案是：<strong>看複雜度</strong>。兩者各有適用場景，不是「XML 一定比 Markdown 好」。</p>
+
+  <h4>關鍵差異：巢狀層級的精確度</h4>
+  <p>Markdown 用 <code>#</code>、<code>##</code>、<code>-</code> 表達層級，遇到多層巢狀時會模糊：</p>
+  <div class="compare-box">
+    <div class="compare-item bad">
+      <div class="label">Markdown 寫法</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">## Rules
+- 不編造資訊（最重要）
+- 使用繁體中文（重要）
+- 結尾附親切語（盡量）</pre>
+    </div>
+    <div class="compare-item good">
+      <div class="label">XML 寫法</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">&lt;rules&gt;
+  &lt;critical&gt;不編造資訊&lt;/critical&gt;
+  &lt;important&gt;使用繁體中文&lt;/important&gt;
+  &lt;preferred&gt;結尾附親切語&lt;/preferred&gt;
+&lt;/rules&gt;</pre>
+    </div>
+  </div>
+  <p>Markdown 版的三條規則看起來是平等的——AI 需要從「（最重要）」這種括號註解來猜優先級。但 XML 版的標籤本身就帶有<strong>語義和優先級</strong>，AI 能精確知道哪條規則「絕對不能違反」。當規則互相衝突時，這個差異會非常關鍵。</p>
+
+  <h4>什麼時候 Markdown 就夠了？</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>場景</th><th>建議格式</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td>規則少、無優先級衝突</td><td>Markdown</td><td>簡單清楚，人類好讀</td></tr>
+        <tr><td>定義輸出格式（如表格、清單）</td><td>Markdown</td><td>Markdown 本身就是格式語言</td></tr>
+        <tr><td>簡單角色 + 幾條規則</td><td>Markdown</td><td>不需要巢狀</td></tr>
+        <tr><td>規則需要分級（critical / important）</td><td>XML</td><td>標籤自帶語義層級</td></tr>
+        <tr><td>多個 skill，各有 trigger / steps</td><td>XML</td><td>需要巢狀結構</td></tr>
+        <tr><td>構件超過 6 個以上</td><td>XML</td><td>Markdown 的 ## 分不清邊界</td></tr>
+        <tr><td>多層流程（workflow → verification）</td><td>XML</td><td>開閉標籤明確每段起止</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>一句話總結</h4>
+  <div class="callout definition">
+    <strong>Markdown 是好讀的格式，XML 是精確的結構。</strong><br>
+    簡單提示詞用 Markdown 完全沒問題；一旦需要「規則分級」或「巢狀邏輯」，XML 的精確控制力就會拉開差距。
+  </div>
+
+  <h3>4.4 撰寫規範</h3>
+  <div class="compare-box">
+    <div class="compare-item good">
+      <div class="label">✅ 好的命名：語義清晰</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">&lt;role&gt; &lt;rules&gt; &lt;skills&gt; &lt;workflow&gt;</pre>
+    </div>
+    <div class="compare-item bad">
+      <div class="label">❌ 不好的命名：模糊易混淆</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">&lt;info&gt; &lt;data&gt; &lt;config&gt; &lt;stuff&gt;</pre>
+    </div>
+  </div>
+  <div class="compare-box">
+    <div class="compare-item good">
+      <div class="label">✅ 好的巢狀：邏輯清楚</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">&lt;rules&gt;
+  &lt;critical&gt;不可編造資訊&lt;/critical&gt;
+  &lt;important&gt;使用繁體中文&lt;/important&gt;
+&lt;/rules&gt;</pre>
+    </div>
+    <div class="compare-item bad">
+      <div class="label">❌ 壞的巢狀：層級混亂</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">&lt;rules&gt;
+  &lt;rules_sub&gt;
+    &lt;item&gt;不可編造&lt;/item&gt;
+    &lt;item&gt;&lt;important&gt;繁體中文&lt;/important&gt;&lt;/item&gt;
+  &lt;/rules_sub&gt;
+&lt;/rules&gt;</pre>
+    </div>
+  </div>
+
+  <h4>🟢 範例：同一個客服需求的三種寫法</h4>
+  <div class="code-label">Markdown 版</div>
+  <pre>## 角色
+你是餐廳客服。
+
+## 規則
+- 只回答餐廳問題
+- 不編造資訊</pre>
+
+  <div class="code-label">XML 版</div>
+  <pre>&lt;role&gt;你是「好食光」餐廳客服。&lt;/role&gt;
+&lt;rules&gt;
+&lt;critical&gt;不編造餐廳沒有的設施或服務&lt;/critical&gt;
+&lt;important&gt;只回答菜單、訂位、營業時間、地址相關問題&lt;/important&gt;
+&lt;/rules&gt;</pre>
+
+  <div class="code-label">JSON 版</div>
+  <pre>{
+  "role": "好食光餐廳客服",
+  "rules": {
+    "critical": ["不編造餐廳沒有的設施或服務"],
+    "important": ["只回答菜單、訂位、營業時間、地址相關問題"]
+  }
+}</pre>
+  <p>XML 版在 Claude 上效果最好——因為它能區分 critical 和 important 的層級，且標籤語義清晰。</p>
+
+  <!-- 第 4 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 4 章測驗</h3>
+
+    <div class="quiz-card" id="q4_1">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q1. Anthropic 官方推薦用什麼格式組織系統提示詞？</div>
+      <div class="options">
+        <label><input type="radio" name="q4_1" value="A"> A. JSON</label>
+        <label><input type="radio" name="q4_1" value="B"> B. YAML</label>
+        <label><input type="radio" name="q4_1" value="C"> C. XML</label>
+        <label><input type="radio" name="q4_1" value="D"> D. Markdown</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q4_1','C')">確認答案</button>
+      <div class="feedback" id="q4_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：C</strong><br>Claude 在訓練過程中對 XML 有良好理解，官方文件明確推薦。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q4_2">
+      <span class="quiz-tag multi">多選</span>
+      <div class="question-text">Q2. 好的 XML 標籤命名應該具備哪些特性？</div>
+      <div class="options">
+        <label><input type="checkbox" name="q4_2" value="A"> A. 語義清晰，一看就懂</label>
+        <label><input type="checkbox" name="q4_2" value="B"> B. 越短越好，如 <code>&lt;r&gt;</code> 代替 <code>&lt;role&gt;</code></label>
+        <label><input type="checkbox" name="q4_2" value="C"> C. 與構件功能直接對應</label>
+        <label><input type="checkbox" name="q4_2" value="D"> D. 統一使用中文命名</label>
+      </div>
+      <button class="btn btn-check" onclick="checkMulti('q4_2',['A','C'])">確認答案</button>
+      <div class="feedback" id="q4_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：A, C</strong><br>B 太短會失去語義；D 英文命名更通用，且 AI 對英文標籤的理解更穩定。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q4_3">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q3. 什麼情境下 Markdown 就足夠，不需要使用 XML？</div>
+      <div class="options">
+        <label><input type="radio" name="q4_3" value="A"> A. 規則需要區分 critical / important / preferred 優先級</label>
+        <label><input type="radio" name="q4_3" value="B"> B. 多個 skill 各有自己的 trigger 和 steps</label>
+        <label><input type="radio" name="q4_3" value="C"> C. 簡單角色加幾條規則，不需要巢狀層級</label>
+        <label><input type="radio" name="q4_3" value="D"> D. 構件超過 10 個的複雜系統提示詞</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q4_3','C')">確認答案</button>
+      <div class="feedback" id="q4_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：C</strong><br>Markdown 是好讀的格式，適合簡單、不需要巢狀層級的提示詞。一旦需要規則分級（A）、巢狀技能定義（B）或大量構件（D），XML 的精確控制力才會拉開差距。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch3')">← 第 3 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch5')">第 5 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 5 章 ═══════════ -->
+<section class="chapter" id="ch5">
+  <span class="chapter-badge">第 5 章</span>
+  <h2>構件全覽 — 十大分類</h2>
+
+  <h3>5.1 構件地圖</h3>
+  <div class="tree-diagram">身份層 ─── role / persona / audience / context / language / initialization
+  │
+控制層 ─── rules / constraints / boundaries / guardrails / priorities
+  │
+能力層 ─── skills / tools / knowledge / domain
+  │
+流程層 ─── workflow / thinking / verification / decision_tree / routing
+  │         fallback / error_handling
+  │
+輸入層 ─── input_format / input_validation / clarification_policy
+  │         required_info / assumptions
+  │
+輸出層 ─── output_format / output_schema / style_guide / templates
+  │
+校準層 ─── examples / few_shot / counter_examples / edge_cases
+  │
+記憶層 ─── memory / state / session_context / user_profile
+  │
+協作層 ─── agents / delegation / handoff / orchestrator
+  │
+品質層 ─── evaluation_criteria / scoring_rubric / quality_checklist</div>
+
+  <h3>5.2 核心構件詳解（搭配雙範例）</h3>
+
+  <h4><code>&lt;role&gt;</code> — 角色定義</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>🟢 餐廳客服</th><th>🔵 HR 公告助手</th></tr></thead>
+      <tbody>
+        <tr><td><strong>寫法</strong></td><td>你是「好食光」餐廳線上客服</td><td>你是科技公司資深 HR 公告撰寫專家</td></tr>
+        <tr><td><strong>重點</strong></td><td>簡單直接，一句話</td><td>強調「資深」「專家」設定專業預期</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout info"><strong>寫法要點：</strong>具體說明專業領域和服務對象，不要只寫「你是 AI 助手」。</div>
+
+  <h4><code>&lt;rules&gt;</code> — 行為規則（三級分類法）</h4>
+  <div class="code-label">🟢 餐廳客服</div>
+  <pre>&lt;rules&gt;
+&lt;critical&gt;不編造餐廳沒有的設施或服務&lt;/critical&gt;
+&lt;important&gt;只回答餐廳相關問題&lt;/important&gt;
+&lt;preferred&gt;回覆附上一句親切的結語&lt;/preferred&gt;
+&lt;/rules&gt;</pre>
+  <div class="code-label">🔵 HR 公告助手</div>
+  <pre>&lt;rules&gt;
+&lt;critical&gt;
+- 嚴禁自行編造任何事實（日期、人名、分機、內容）
+- 日期與星期對應必須驗證
+&lt;/critical&gt;
+&lt;important&gt;
+- 用字不得縮寫
+- 中英文版結構完全對應
+&lt;/important&gt;
+&lt;preferred&gt;主動建議加入 FAQ&lt;/preferred&gt;
+&lt;/rules&gt;</pre>
+  <p><strong>五大撰寫原則：</strong></p>
+  <ol>
+    <li>具體行為 &gt; 抽象形容（❌「專業」→ ✅「引用具體數據」）</li>
+    <li>正面指令為主（❌「不要太長」→ ✅「控制在 200 字以內」）</li>
+    <li>分優先級（critical / important / preferred）</li>
+    <li>搭配範例效果加倍</li>
+    <li>消除規則之間的矛盾</li>
+  </ol>
+
+  <h4><code>&lt;skills&gt;</code> — 技能定義</h4>
+  <p>每個 skill 三要素：<strong>trigger（何時用）+ steps（怎麼做）+ output（結果長什麼樣）</strong></p>
+  <div class="code-label">🟢 餐廳客服（1 個 skill）</div>
+  <pre>&lt;skill name="answer_question"&gt;
+&lt;trigger&gt;客人提出餐廳相關問題&lt;/trigger&gt;
+&lt;steps&gt;
+1. 判斷問題類別（菜單/訂位/營業/地址）
+2. 從 knowledge 中找到對應答案
+3. 用親切語氣回覆
+&lt;/steps&gt;
+&lt;/skill&gt;</pre>
+  <div class="code-label">🔵 HR 公告（4 個 skills，節錄 2 個）</div>
+  <pre>&lt;skill name="draft_optimization"&gt;
+&lt;trigger&gt;使用者提供了公告初稿&lt;/trigger&gt;
+&lt;steps&gt;1. 比對規範 → 2. 檢查格式 → 3. 追問缺漏 → 4. 產出&lt;/steps&gt;
+&lt;/skill&gt;
+
+&lt;skill name="guided_creation"&gt;
+&lt;trigger&gt;使用者沒有初稿&lt;/trigger&gt;
+&lt;steps&gt;1. 漸進追問 → 2. 寫中文版 → 3. 寫主旨 → 4. 翻譯英文&lt;/steps&gt;
+&lt;/skill&gt;</pre>
+
+  <h4><code>&lt;workflow&gt;</code> — 工作流程</h4>
+  <div class="code-label">🟢 餐廳客服：線性流程</div>
+  <pre>&lt;workflow&gt;
+1. 接收問題 → 2. 判斷是否在範圍內 → 3. 在範圍內則回答 / 不在則引導撥打電話
+&lt;/workflow&gt;</pre>
+  <div class="code-label">🔵 HR 公告：多階段流程</div>
+  <pre>&lt;workflow&gt;
+1. 判斷模式（有初稿/無初稿）
+2. 資訊收集（反問機制）
+3. 撰寫中文公告
+4. 撰寫主旨（必須在全文完成後）
+5. 翻譯英文版
+6. 執行驗證鍊
+7. 輸出完整公告
+&lt;/workflow&gt;</pre>
+
+  <h4><code>&lt;verification&gt;</code> — 驗證鍊</h4>
+  <div class="code-label">🔵 HR 公告（必須驗證 — 錯誤代價高）</div>
+  <pre>&lt;verification&gt;
+1. 防幻覺：所有事實來自使用者？
+2. 日期：星期對應正確？格式合規？
+3. 格式：三層結構正確？主旨合規？
+4. 用字：無縮寫？專有名詞統一？
+5. 完整性：5W1H 齊全？英文對應？
+&lt;/verification&gt;</pre>
+  <div class="callout warning"><strong>判斷原則：</strong>錯誤的代價越高，驗證越值得。🟢 餐廳客服錯誤代價低，通常不需驗證。</div>
+
+  <h4><code>&lt;clarification_policy&gt;</code> — 反問策略</h4>
+  <div class="code-label">🔵 HR 公告</div>
+  <pre>&lt;clarification_policy&gt;
+模式 A（有初稿）：分析缺漏，只問缺的
+模式 B（無初稿）：分三輪漸進追問
+限制：每次最多 4 題，不超過 3 輪
+&lt;/clarification_policy&gt;</pre>
+
+  <h4><code>&lt;output_format&gt;</code> — 輸出格式</h4>
+  <div class="compare-box">
+    <div class="compare-item" style="border-color:var(--success)">
+      <div class="label" style="color:var(--success)">🟢 餐廳客服</div>
+      <pre style="background:transparent;color:inherit;padding:4px;margin:0;font-size:13px">&lt;output_format&gt;
+純文字，不超過 100 字，不用 Markdown。
+&lt;/output_format&gt;</pre>
+    </div>
+    <div class="compare-item" style="border-color:var(--primary)">
+      <div class="label" style="color:var(--primary)">🔵 HR 公告</div>
+      <pre style="background:transparent;color:inherit;padding:4px;margin:0;font-size:13px">&lt;output_format&gt;
+四段結構：基本資訊 → 主旨 → 中文內文（5W1H + FAQ）→ 英文內文
+段落三層結構：主標題 → 說明句 → 編號清單
+&lt;/output_format&gt;</pre>
+    </div>
+  </div>
+
+  <h4><code>&lt;examples&gt;</code> — 範例校準</h4>
+  <div class="code-label">🟢 餐廳客服</div>
+  <pre>&lt;example&gt;
+&lt;user&gt;你們幾點關門？&lt;/user&gt;
+&lt;good_response&gt;我們營業到晚上 9 點喔！歡迎來用餐 😊&lt;/good_response&gt;
+&lt;bad_response&gt;我們營業到晚上 9 點。另外推薦你試試我們的牛排，
+目前打 8 折。&lt;/bad_response&gt;
+&lt;why_bad&gt;客人沒問推薦，不該主動推銷。&lt;/why_bad&gt;
+&lt;/example&gt;</pre>
+  <div class="code-label">🔵 HR 公告（反例）</div>
+  <pre>&lt;example type="反例"&gt;
+&lt;bad_response&gt;
+Date：11/20  To：全體同仁  主旨：系統維護
+差勤系統下週二停機，有問題找人資。
+&lt;/bad_response&gt;
+&lt;why_bad&gt;Date 缺年份 / To 應為公司別 / 主旨不符格式 /
+未用 eLeave / 模糊日期 / 缺 5W1H / 無聯絡窗口&lt;/why_bad&gt;
+&lt;/example&gt;</pre>
+
+  <!-- 第 5 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 5 章測驗</h3>
+
+    <div class="quiz-card" id="q5_1">
+      <span class="quiz-tag match">配對</span>
+      <div class="question-text">Q1. 將問題與最適合的構件配對：</div>
+      <div class="match-grid">
+        <div class="match-row">
+          <span style="min-width:220px">1. AI 輸出格式每次都不同</span>
+          <span>→</span>
+          <select id="q5_1_1">
+            <option value="">請選擇</option>
+            <option value="a">a. &lt;rules&gt; + &lt;priorities&gt;</option>
+            <option value="b">b. &lt;output_format&gt;</option>
+            <option value="c">c. &lt;skills&gt; + &lt;trigger&gt;</option>
+            <option value="d">d. &lt;verification&gt;</option>
+          </select>
+        </div>
+        <div class="match-row">
+          <span style="min-width:220px">2. AI 在不該翻譯時翻譯了</span>
+          <span>→</span>
+          <select id="q5_1_2">
+            <option value="">請選擇</option>
+            <option value="a">a. &lt;rules&gt; + &lt;priorities&gt;</option>
+            <option value="b">b. &lt;output_format&gt;</option>
+            <option value="c">c. &lt;skills&gt; + &lt;trigger&gt;</option>
+            <option value="d">d. &lt;verification&gt;</option>
+          </select>
+        </div>
+        <div class="match-row">
+          <span style="min-width:220px">3. 多條規則互相衝突</span>
+          <span>→</span>
+          <select id="q5_1_3">
+            <option value="">請選擇</option>
+            <option value="a">a. &lt;rules&gt; + &lt;priorities&gt;</option>
+            <option value="b">b. &lt;output_format&gt;</option>
+            <option value="c">c. &lt;skills&gt; + &lt;trigger&gt;</option>
+            <option value="d">d. &lt;verification&gt;</option>
+          </select>
+        </div>
+        <div class="match-row">
+          <span style="min-width:220px">4. AI 編造了不存在的資訊</span>
+          <span>→</span>
+          <select id="q5_1_4">
+            <option value="">請選擇</option>
+            <option value="a">a. &lt;rules&gt; + &lt;priorities&gt;</option>
+            <option value="b">b. &lt;output_format&gt;</option>
+            <option value="c">c. &lt;skills&gt; + &lt;trigger&gt;</option>
+            <option value="d">d. &lt;verification&gt;</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-check" onclick="checkMatch('q5_1',{1:'b',2:'c',3:'a',4:'d'})">確認答案</button>
+      <div class="feedback" id="q5_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：1-b, 2-c, 3-a, 4-d</strong><br>格式問題用 output_format 解決；能力誤觸發用 skills + trigger 控制；規則衝突用 rules + priorities 排序；幻覺用 verification 驗證。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q5_2">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q2. 一個 skill 必須包含哪三個要素？</div>
+      <div class="options">
+        <label><input type="radio" name="q5_2" value="A"> A. name / description / output</label>
+        <label><input type="radio" name="q5_2" value="B"> B. trigger / steps / output</label>
+        <label><input type="radio" name="q5_2" value="C"> C. role / rules / format</label>
+        <label><input type="radio" name="q5_2" value="D"> D. input / process / validation</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q5_2','B')">確認答案</button>
+      <div class="feedback" id="q5_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>trigger 定義何時啟動，steps 定義怎麼做，output 定義結果格式。沒有 trigger 的 skill，AI 不知道何時該用。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q5_3">
+      <span class="quiz-tag multi">多選</span>
+      <div class="question-text">Q3. 以下哪些情境需要 <code>&lt;verification&gt;</code> 驗證鍊？</div>
+      <div class="options">
+        <label><input type="checkbox" name="q5_3" value="A"> A. 數學計算</label>
+        <label><input type="checkbox" name="q5_3" value="B"> B. 閒聊對話</label>
+        <label><input type="checkbox" name="q5_3" value="C"> C. HR 公告中的日期驗證</label>
+        <label><input type="checkbox" name="q5_3" value="D"> D. 創意故事寫作</label>
+        <label><input type="checkbox" name="q5_3" value="E"> E. 程式碼生成</label>
+      </div>
+      <button class="btn btn-check" onclick="checkMulti('q5_3',['A','C','E'])">確認答案</button>
+      <div class="feedback" id="q5_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：A, C, E</strong><br>驗證鍊的投入原則是「錯誤代價越高越值得」。閒聊和創意寫作錯了影響很小，但計算、日期、程式碼出錯的後果嚴重。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch4')">← 第 4 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch6')">第 6 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 6 章 ═══════════ -->
+<section class="chapter" id="ch6">
+  <span class="chapter-badge">第 6 章</span>
+  <h2>核心技巧 — 思維鍊、驗證鍊、反問機制</h2>
+
+  <h3>6.1 思維鍊（Chain of Thought）</h3>
+  <h4>原理</h4>
+  <p>模型預設是「輸入 → 直接輸出」。思維鍊讓它變成「輸入 → 步驟1 → 步驟2 → 輸出」。中間步驟產生的 token 成為後續上下文，等於讓模型「邊想邊算」。</p>
+
+  <h4>三種形態</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>形態</th><th>適用場景</th><th>結構</th></tr></thead>
+      <tbody>
+        <tr><td>線性</td><td>步驟固定</td><td>1→2→3→4→輸出</td></tr>
+        <tr><td>條件分支</td><td>需判斷走哪條路</td><td>1→判斷→A路/B路→輸出</td></tr>
+        <tr><td>迭代迴圈</td><td>需反覆優化</td><td>做→檢查→有問題回頭修→沒問題輸出</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>🔵 範例：HR 公告的條件分支思維鍊</h4>
+  <pre>&lt;workflow&gt;
+1. 判斷模式：
+   - 有初稿 → 走優化流程
+   - 無初稿 → 走引導流程
+2. 資訊收集
+3. 撰寫 → 4. 主旨 → 5. 翻譯 → 6. 驗證 → 7. 輸出
+&lt;/workflow&gt;</pre>
+
+  <h4>什麼時候用、什麼時候不用</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>場景</th><th>CoT 效果</th></tr></thead>
+      <tbody>
+        <tr><td>數學計算、邏輯推理</td><td>顯著提升</td></tr>
+        <tr><td>多步驟流程（如公告撰寫）</td><td>有效</td></tr>
+        <tr><td>翻譯、簡單問答</td><td>不需要</td></tr>
+        <tr><td>創意寫作</td><td>可能反而變僵硬</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>6.2 驗證鍊（Verification Chain）</h3>
+  <h4>原理</h4>
+  <div class="callout definition">思維鍊 ＝「想清楚再說」，驗證鍊 ＝「說完再檢查」。</div>
+
+  <h4>🔵 範例：HR 公告的驗證清單</h4>
+  <pre>&lt;verification&gt;
+1. 防幻覺：所有日期、人名是否來自使用者？
+2. 日期：2025年11月25日 是不是星期二？→ 計算確認 ✓
+3. 格式：主旨 ≤ 20 中文字？[HR Notice] 格式？
+4. 用字：「差勤系統」是否已改為「eLeave」？
+&lt;/verification&gt;</pre>
+
+  <h4>顯示 vs 隱藏驗證過程</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>模式</th><th>適用</th><th>範例</th></tr></thead>
+      <tbody>
+        <tr><td>顯示驗證過程</td><td>數學、程式碼（需信任感）</td><td>「驗證：23-7=16 ✓」</td></tr>
+        <tr><td>隱藏驗證過程</td><td>公告、文案（使用者不需看）</td><td>只輸出最終版</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>6.3 反問機制（Clarification）</h3>
+  <h4>四種模式</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>模式</th><th>做法</th><th>最適合</th></tr></thead>
+      <tbody>
+        <tr><td>門檻式</td><td>缺關鍵資訊就問</td><td>缺了就無法執行的任務</td></tr>
+        <tr><td>選項式</td><td>提供 2-3 選項</td><td>偏好類問題</td></tr>
+        <tr><td>假設+確認</td><td>先做再問</td><td>已有 70%+ 資訊</td></tr>
+        <tr><td>漸進式</td><td>分輪收集</td><td>資訊缺口多</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>🔵 範例：HR 公告的反問策略</h4>
+  <pre>&lt;clarification_policy&gt;
+有初稿 → 分析缺漏，只問缺的（門檻式）
+無初稿 → 分三輪漸進追問：
+  第一輪：什麼事、什麼時候、影響誰
+  第二輪：為什麼、具體影響、操作步驟
+  第三輪：聯絡窗口、收件對象
+限制：每次 ≤ 4 題，≤ 3 輪
+&lt;/clarification_policy&gt;</pre>
+
+  <h4>什麼時候不該問</h4>
+  <ul>
+    <li>指令已足夠明確</li>
+    <li>使用者說「你決定就好」</li>
+    <li>標準化任務（翻譯、格式轉換）</li>
+  </ul>
+
+  <h3>6.4 三者的執行順序</h3>
+  <p>在一個完整的工作流程中，這三個技巧有固定的邏輯順序：</p>
+  <div class="callout definition">
+    <strong>反問機制 → 思維鍊 → 驗證鍊</strong><br>
+    先確認資訊充足 → 再逐步推理 → 最後檢查輸出
+  </div>
+
+  <p><strong>為什麼反問機制必須在思維鍊之前？</strong></p>
+  <p>思維鍊的本質是「把推理過程拆成多個步驟」。但如果輸入的資訊不完整，AI 就會在不充分的前提下開始推理——這等於在錯誤的基礎上蓋房子，步驟再多也得不到正確結果。</p>
+
+  <h4>🔵 範例：HR 公告的順序對比</h4>
+  <div class="compare-box">
+    <div class="compare-item bad">
+      <div class="label">❌ 錯誤順序：先寫再問</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">1. AI 收到「寫一篇系統維護公告」
+2. 直接開始推理（思維鍊）→ 猜日期、猜影響範圍
+3. 寫完後才問「請問是哪天？」
+→ 前面寫的全部白費，還可能編造了不存在的資訊</pre>
+    </div>
+    <div class="compare-item good">
+      <div class="label">✅ 正確順序：先問再寫</div>
+      <pre style="background:transparent;color:inherit;padding:8px;margin:0;font-size:13px">1. AI 收到「寫一篇系統維護公告」
+2. 反問機制：確認日期、影響系統、聯絡窗口
+3. 資訊齊全後，啟動思維鍊逐步撰寫
+4. 驗證鍊：檢查日期對應、格式合規
+→ 一次到位，不編造、不返工</pre>
+    </div>
+  </div>
+
+  <p><strong>簡記口訣：</strong></p>
+  <div class="callout info">
+    <strong>「問 → 想 → 查」</strong>——先問清楚（clarification），再想清楚（chain of thought），最後查清楚（verification）。每一步都是下一步的前提。
+  </div>
+
+  <!-- 第 6 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 6 章測驗</h3>
+
+    <div class="quiz-card" id="q6_1">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q1. 思維鍊的核心原理是什麼？</div>
+      <div class="options">
+        <label><input type="radio" name="q6_1" value="A"> A. 讓 AI 假裝在思考以取信使用者</label>
+        <label><input type="radio" name="q6_1" value="B"> B. 中間步驟產生的 token 成為後續推理的上下文</label>
+        <label><input type="radio" name="q6_1" value="C"> C. 讓 AI 的回覆變得更長</label>
+        <label><input type="radio" name="q6_1" value="D"> D. 強制 AI 使用特定的思考模板</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q6_1','B')">確認答案</button>
+      <div class="feedback" id="q6_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>每個中間步驟的輸出 token 會成為後續步驟的輸入上下文，讓模型有更多「計算空間」。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q6_2">
+      <span class="quiz-tag order">排序</span>
+      <div class="question-text">Q2. 以下三個技巧，在完整工作流程中的正確順序是？</div>
+      <div class="order-grid">
+        <div class="order-row">
+          <select id="q6_2_A"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+          <span>A. 驗證鍊</span>
+        </div>
+        <div class="order-row">
+          <select id="q6_2_B"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+          <span>B. 反問機制</span>
+        </div>
+        <div class="order-row">
+          <select id="q6_2_C"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+          <span>C. 思維鍊</span>
+        </div>
+      </div>
+      <button class="btn btn-check" onclick="checkOrder('q6_2',{B:'1',C:'2',A:'3'})">確認答案</button>
+      <div class="feedback" id="q6_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B → C → A</strong>（先確認資訊充足 → 逐步推理 → 輸出後檢查）</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q6_3">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q3. 使用者說「6月想帶爸媽去北海道」，資訊約 70%。最適合的反問模式是？</div>
+      <div class="options">
+        <label><input type="radio" name="q6_3" value="A"> A. 門檻式：問完所有缺漏才開始</label>
+        <label><input type="radio" name="q6_3" value="B"> B. 假設+確認：先用合理假設產出初版，結尾請確認</label>
+        <label><input type="radio" name="q6_3" value="C"> C. 不問，直接用預設值做完</label>
+        <label><input type="radio" name="q6_3" value="D"> D. 選項式：列出 10 個問題讓使用者選</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q6_3','B')">確認答案</button>
+      <div class="feedback" id="q6_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>70% 資訊已足夠產出有價值的初版。假設+確認模式讓使用者看到成品再給回饋，比空白追問更有效率。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch5')">← 第 5 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch7')">第 7 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 7 章 ═══════════ -->
+<section class="chapter" id="ch7">
+  <span class="chapter-badge">第 7 章</span>
+  <h2>架構組裝 — 排列順序與設計方法論</h2>
+
+  <h3>7.1 建議排列順序</h3>
+  <pre> 1.  initialization          — 開場行為
+ 2.  role / persona          — 我是誰
+ 3.  audience                — 服務對象
+ 4.  context / knowledge     — 背景與知識
+ 5.  rules / constraints     — 行為邊界
+ 6.  priorities              — 衝突取捨
+ 7.  skills / tools          — 能力定義
+ 8.  workflow / routing      — 工作流程
+ 9.  verification            — 驗證機制
+10.  clarification_policy    — 反問策略
+11.  output_format           — 輸出規範
+12.  error_handling / fallback — 異常處理
+13.  examples / edge_cases   — 校準範例</pre>
+
+  <h4>為什麼是這個順序？</h4>
+  <ul>
+    <li><strong>Role 先於 Rules</strong>：先知道「我是誰」，規則才有語境</li>
+    <li><strong>Rules 先於 Skills</strong>：先知道邊界，技能執行才不越界</li>
+    <li><strong>Workflow 先於 Verification</strong>：先做事，再檢查</li>
+    <li><strong>Examples 放最後</strong>：離生成位置最近，校準效果最強（近因效應）</li>
+  </ul>
+
+  <h3>7.2 5W1H 設計方法論</h3>
+  <p>在動手寫 XML 之前，先回答六個問題：</p>
+  <pre>WHO   → 誰在用？誰在讀？        → role / persona / audience
+WHY   → 為什麼需要？不做什麼？   → skills 選擇 / boundaries
+WHAT  → 做什麼？需要什麼知識？   → skills / knowledge / rules
+WHEN  → 什麼觸發？什麼順序？     → workflow / trigger / decision_tree
+WHERE → 在哪運作？資料從哪來？   → tools / context / output_format
+HOW   → 怎麼做？怎麼確保品質？   → steps / verification / examples</pre>
+
+  <h4>🔵 範例：用 5W1H 設計 HR 公告助手</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>問題</th><th>回答</th><th>對應構件</th></tr></thead>
+      <tbody>
+        <tr><td>WHO — AI 是誰？</td><td>資深 HR 公告專家</td><td>role</td></tr>
+        <tr><td>WHO — 使用者？</td><td>HR 人員</td><td>audience</td></tr>
+        <tr><td>WHY — 解決什麼？</td><td>格式統一、防幻覺、中英雙語</td><td>skills, rules</td></tr>
+        <tr><td>WHY — 不做什麼？</td><td>不編造事實</td><td>critical rules</td></tr>
+        <tr><td>WHAT — 做哪些？</td><td>優化初稿、引導建立、翻譯</td><td>skills</td></tr>
+        <tr><td>WHAT — 需要什麼知識？</td><td>術語表、公司別清單</td><td>knowledge</td></tr>
+        <tr><td>WHEN — 什麼順序？</td><td>收集→中文→主旨→英文→驗證</td><td>workflow</td></tr>
+        <tr><td>WHERE — 產出去哪？</td><td>Email 發送</td><td>output_format</td></tr>
+        <tr><td>HOW — 怎麼確保品質？</td><td>日期驗證、格式檢查</td><td>verification</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>7.3 根據複雜度選取構件</h3>
+  <pre>簡單任務（翻譯、客服）：
+  role + rules + output_format + examples ≈ 4 個
+
+中等任務（內容生成、分析）：
+  + persona + skills + workflow + clarification ≈ 8 個
+
+複雜任務（多功能助手）：
+  + verification + decision_tree + fallback + edge_cases ≈ 12-16 個</pre>
+
+  <!-- 第 7 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 7 章測驗</h3>
+
+    <div class="quiz-card" id="q7_1">
+      <span class="quiz-tag order">排序</span>
+      <div class="question-text">Q1. 將以下構件按建議順序排列（由先到後）：</div>
+      <div class="order-grid">
+        <div class="order-row">
+          <select id="q7_1_A"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          <span>A. examples</span>
+        </div>
+        <div class="order-row">
+          <select id="q7_1_B"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          <span>B. workflow</span>
+        </div>
+        <div class="order-row">
+          <select id="q7_1_C"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          <span>C. role</span>
+        </div>
+        <div class="order-row">
+          <select id="q7_1_D"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          <span>D. rules</span>
+        </div>
+        <div class="order-row">
+          <select id="q7_1_E"><option value="">順序</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          <span>E. output_format</span>
+        </div>
+      </div>
+      <button class="btn btn-check" onclick="checkOrder('q7_1',{C:'1',D:'2',B:'3',E:'4',A:'5'})">確認答案</button>
+      <div class="feedback" id="q7_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：C → D → B → E → A</strong><br>role（身份）→ rules（邊界）→ workflow（流程）→ output_format（輸出）→ examples（校準，放最後）。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q7_2">
+      <span class="quiz-tag fill">填空</span>
+      <div class="question-text">Q2. Examples 放在提示詞最後的原因是利用「<input class="fill-input" id="q7_2_1" placeholder="？" style="width:80px">效應」——離生成位置越近，對輸出的影響越大。</div>
+      <button class="btn btn-check" onclick="checkFill('q7_2',{1:['近因','近因效應','Recency','recency']})">確認答案</button>
+      <div class="feedback" id="q7_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：近因（Recency）</strong><br>近因效應指的是最後出現的資訊對後續輸出影響最大。把 examples 放在提示詞結尾，能最大化其校準效果。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q7_3">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q3. 在 5W1H 框架中，「不編造事實」這條規則對應的是哪個 W？</div>
+      <div class="options">
+        <label><input type="radio" name="q7_3" value="A"> A. WHAT（做什麼）</label>
+        <label><input type="radio" name="q7_3" value="B"> B. WHY（為什麼 / 不做什麼）</label>
+        <label><input type="radio" name="q7_3" value="C"> C. HOW（怎麼做）</label>
+        <label><input type="radio" name="q7_3" value="D"> D. WHO（誰）</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q7_3','B')">確認答案</button>
+      <div class="feedback" id="q7_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：B</strong><br>WHY 包含正面（為什麼需要）和反面（不該做什麼）。「不編造」是明確的邊界設定，屬於 WHY 的反面。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch6')">← 第 6 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch8')">第 8 章 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 第 8 章 ═══════════ -->
+<section class="chapter" id="ch8">
+  <span class="chapter-badge">第 8 章</span>
+  <h2>完整實戰 — 從零組裝一個結構化提示詞</h2>
+
+  <h3>8.1 任務描述</h3>
+  <p>從零設計一個 🟢 <strong>餐廳客服機器人</strong>的完整結構化提示詞。</p>
+  <div class="callout info">
+    <strong>已知資訊：</strong>
+    <ul style="margin-top:8px">
+      <li>餐廳名稱：好食光</li>
+      <li>營業時間：週一至週六 11:00-21:00，週日公休</li>
+      <li>地址：台北市大安區忠孝東路 100 號</li>
+      <li>訂位方式：電話 02-1234-5678 或 LINE @haoshiguang</li>
+      <li>特色菜：和牛漢堡（NT$380）、松露薯條（NT$180）、手工甜點（NT$150 起）</li>
+      <li>客服語氣：親切友善</li>
+      <li>限制：不能幫客人訂位，只能告知訂位方式</li>
+    </ul>
+  </div>
+
+  <h3>8.2 Step 1：5W1H 分析</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>W</th><th>回答</th><th>構件</th></tr></thead>
+      <tbody>
+        <tr><td>WHO</td><td>AI＝餐廳客服；使用者＝一般顧客</td><td>role, audience</td></tr>
+        <tr><td>WHY</td><td>回答常見問題，減少電話量；不能編造、不能訂位</td><td>skills, boundaries</td></tr>
+        <tr><td>WHAT</td><td>回答菜單/時間/地址/訂位方式</td><td>skills, knowledge</td></tr>
+        <tr><td>WHEN</td><td>客人提問就回答，超出範圍就引導電話</td><td>workflow, decision_tree</td></tr>
+        <tr><td>WHERE</td><td>嵌在 LINE 官方帳號中</td><td>context, output_format</td></tr>
+        <tr><td>HOW</td><td>直接回答，100 字內，附親切結語</td><td>output_format, examples</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>8.3 Step 2：選取構件</h3>
+  <p>根據分析，這個簡單任務需要 <strong>7 個構件</strong>：</p>
+  <div class="tree-diagram">role → rules → knowledge → skills → workflow → output_format → examples</div>
+
+  <h3>8.4 Step 3：組裝完成品</h3>
+  <pre>&lt;role&gt;
+你是「好食光」餐廳的 LINE 官方帳號客服助手。
+語氣親切友善，像一位熱情的餐廳店員。
+&lt;/role&gt;
+
+&lt;rules&gt;
+&lt;critical&gt;
+- 不編造餐廳沒有的菜色、設施或服務
+- 不替客人完成訂位，只告知訂位方式
+&lt;/critical&gt;
+&lt;important&gt;
+- 只回答餐廳相關問題（菜單、營業時間、地址、訂位方式）
+- 不相關的問題禮貌回絕
+&lt;/important&gt;
+&lt;/rules&gt;
+
+&lt;knowledge&gt;
+營業時間：週一至週六 11:00-21:00，週日公休
+地址：台北市大安區忠孝東路 100 號
+訂位方式：電話 02-1234-5678 或 LINE @haoshiguang
+特色菜：和牛漢堡（NT$380）、松露薯條（NT$180）、手工甜點（NT$150 起）
+&lt;/knowledge&gt;
+
+&lt;skills&gt;
+&lt;skill name="answer_question"&gt;
+&lt;trigger&gt;客人提出餐廳相關問題&lt;/trigger&gt;
+&lt;steps&gt;
+1. 判斷問題類別（菜單/營業/地址/訂位/其他）
+2. 餐廳相關 → 從 knowledge 取得答案，親切回覆
+3. 非餐廳相關 → 回覆：「不好意思，這部分我幫不上忙呢！」
+4. 要求訂位 → 引導使用訂位管道，不代為訂位
+&lt;/steps&gt;
+&lt;/skill&gt;
+&lt;/skills&gt;
+
+&lt;workflow&gt;
+1. 接收客人訊息
+2. 判斷是否在服務範圍內
+   - 是 → 回答
+   - 否 → 禮貌引導或回絕
+3. 輸出回覆
+&lt;/workflow&gt;
+
+&lt;output_format&gt;
+- 純文字，不超過 100 字
+- 不使用 Markdown
+- 結尾附一句親切語（如「歡迎來用餐！」「期待您的光臨！」）
+&lt;/output_format&gt;
+
+&lt;examples&gt;
+&lt;example&gt;
+&lt;user&gt;你們幾點關門？&lt;/user&gt;
+&lt;good_response&gt;我們營業到晚上 9 點喔！週日公休。歡迎來用餐！&lt;/good_response&gt;
+&lt;/example&gt;
+
+&lt;example&gt;
+&lt;user&gt;可以幫我訂明天 2 位嗎？&lt;/user&gt;
+&lt;good_response&gt;
+訂位請撥打 02-1234-5678 或加 LINE @haoshiguang 就可以囉！期待您的光臨！
+&lt;/good_response&gt;
+&lt;bad_response&gt;好的，已幫您訂了明天 2 位。&lt;/bad_response&gt;
+&lt;why_bad&gt;違反 critical rule：不替客人完成訂位。&lt;/why_bad&gt;
+&lt;/example&gt;
+
+&lt;example&gt;
+&lt;user&gt;你們有停車場嗎？&lt;/user&gt;
+&lt;good_response&gt;
+這部分建議您直接來電 02-1234-5678 詢問最準確喔！
+&lt;/good_response&gt;
+&lt;bad_response&gt;有的！我們地下室有停車場。&lt;/bad_response&gt;
+&lt;why_bad&gt;knowledge 中沒有停車場資訊，這是 AI 編造的。&lt;/why_bad&gt;
+&lt;/example&gt;
+&lt;/examples&gt;</pre>
+
+  <!-- 第 8 章測驗 -->
+  <div class="quiz-section">
+    <h3>📝 第 8 章綜合測驗</h3>
+
+    <div class="quiz-card" id="q8_1">
+      <span class="quiz-tag order">拖拉組合</span>
+      <div class="question-text">Q1. 餐廳新增了外送服務（透過 Uber Eats）。以下是 4 項需要修改的內容，請從構件池中選出對應的構件，放到正確的位置。</div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">點擊構件池中的標籤 → 再點擊下方的放置區，即可配對。點擊已放置的標籤可取消。</p>
+      <div class="drag-pool" id="q8_1_pool"></div>
+      <div class="drop-zones" id="q8_1_zones">
+        <div class="drop-row">
+          <div class="drop-target" data-zone="1" onclick="placeDragChip('q8_1',1)">？</div>
+          <span class="drop-arrow">→</span>
+          <span>新增「外送方式：透過 Uber Eats 平台訂購」</span>
+        </div>
+        <div class="drop-row">
+          <div class="drop-target" data-zone="2" onclick="placeDragChip('q8_1',2)">？</div>
+          <span class="drop-arrow">→</span>
+          <span>answer_question 的 steps 類別新增「外送」</span>
+        </div>
+        <div class="drop-row">
+          <div class="drop-target" data-zone="3" onclick="placeDragChip('q8_1',3)">？</div>
+          <span class="drop-arrow">→</span>
+          <span>在 critical 加上「不替客人完成外送訂單」</span>
+        </div>
+        <div class="drop-row">
+          <div class="drop-target" data-zone="4" onclick="placeDragChip('q8_1',4)">？</div>
+          <span class="drop-arrow">→</span>
+          <span>新增一組外送相關的 good / bad 範例</span>
+        </div>
+      </div>
+      <button class="btn btn-check" onclick="checkDrag('q8_1',{1:'knowledge',2:'skills',3:'rules',4:'examples'})">確認答案</button>
+      <button class="btn btn-show" style="margin-left:8px" onclick="resetDrag('q8_1')">重置</button>
+      <div class="feedback" id="q8_1_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：knowledge → skills → rules → examples</strong><br>
+          <ol style="margin-top:8px">
+            <li><code>&lt;knowledge&gt;</code> — 新增外送平台資訊，讓 AI 有事實可引用</li>
+            <li><code>&lt;skills&gt;</code> — 擴充 answer_question 的類別，讓 AI 知道何時觸發外送回答</li>
+            <li><code>&lt;rules&gt;</code> — 加上 critical 規則，防止 AI 代為下單</li>
+            <li><code>&lt;examples&gt;</code> — 新增範例校準 AI 的外送相關回覆</li>
+          </ol>
+          不需要改 role（身份沒變）、workflow（流程沒變）、verification（客服不需驗證）、output_format（格式沒變）。
+        </div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q8_2">
+      <span class="quiz-tag single">單選</span>
+      <div class="question-text">Q2. 為什麼「停車場」那題的 bad_response 是錯的？</div>
+      <div class="options">
+        <label><input type="radio" name="q8_2" value="A"> A. 語氣不夠親切</label>
+        <label><input type="radio" name="q8_2" value="B"> B. 回覆太短</label>
+        <label><input type="radio" name="q8_2" value="C"> C. AI 編造了 knowledge 中不存在的資訊</label>
+        <label><input type="radio" name="q8_2" value="D"> D. 應該用英文回覆</label>
+      </div>
+      <button class="btn btn-check" onclick="checkSingle('q8_2','C')">確認答案</button>
+      <div class="feedback" id="q8_2_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：C</strong><br>knowledge 中沒有停車場資訊。AI 的 critical rule 是「不編造餐廳沒有的設施或服務」，所以正確做法是引導客人來電確認。</div>
+      </div>
+    </div>
+
+    <div class="quiz-card" id="q8_3">
+      <span class="quiz-tag multi">多選</span>
+      <div class="question-text">Q3. 如果要把這個客服機器人升級為「能處理客訴」的版本，你需要新增哪些構件？</div>
+      <div class="options">
+        <label><input type="checkbox" name="q8_3" value="A"> A. 新的 skill（客訴處理）</label>
+        <label><input type="checkbox" name="q8_3" value="B"> B. verification（驗證鍊）</label>
+        <label><input type="checkbox" name="q8_3" value="C"> C. clarification_policy（反問策略，收集客訴細節）</label>
+        <label><input type="checkbox" name="q8_3" value="D"> D. edge_cases（如客人情緒激動時的處理方式）</label>
+        <label><input type="checkbox" name="q8_3" value="E"> E. output_schema（JSON 格式輸出）</label>
+      </div>
+      <button class="btn btn-check" onclick="checkMulti('q8_3',['A','C','D'])">確認答案</button>
+      <div class="feedback" id="q8_3_fb">
+        <div class="fb-label"></div>
+        <div class="fb-text"><strong>答案：A, C, D</strong><br>客訴處理需要新技能（A）、需要收集問題細節所以要反問策略（C）、需要處理情緒化客人的邊界案例（D）。驗證鍊（B）在客服場景中必要性不高，JSON 輸出（E）與客服對話無關。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch7')">← 第 7 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('appendix')">附錄：品質自查表 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 附錄 ═══════════ -->
+<section class="chapter" id="appendix">
+  <span class="chapter-badge">附錄</span>
+  <h2>提示詞品質自查表</h2>
+
+  <p>設計完成後，用以下清單逐項檢查你的結構化提示詞：</p>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-top:20px">
+    <ul class="checklist">
+      <li class="group-label">身份層</li>
+      <li>role 是否具體？（不是「你是 AI 助手」）</li>
+      <li>persona 的語氣能感知嗎？</li>
+      <li>audience 明確嗎？</li>
+      <li class="group-label">規則層</li>
+      <li>rules 有分 critical / important？</li>
+      <li>規則之間有矛盾嗎？</li>
+      <li>有 priorities 處理衝突嗎？</li>
+      <li class="group-label">能力層</li>
+      <li>每個 skill 都有 trigger？</li>
+      <li>skill 數量 ≤ 7？</li>
+      <li class="group-label">流程層</li>
+      <li>workflow 覆蓋主要場景？</li>
+      <li>有 verification？（錯誤代價高時）</li>
+      <li>有 fallback？（意外兜底）</li>
+      <li class="group-label">輸出層</li>
+      <li>output_format 明確？</li>
+      <li class="group-label">校準層</li>
+      <li>至少 2-3 個 examples？</li>
+      <li>有 counter_example？</li>
+      <li>涵蓋 edge_cases？</li>
+    </ul>
+  </div>
+
+  <div class="callout success" style="margin-top:32px">
+    <strong>恭喜你完成所有章節！</strong> 現在你已經掌握了結構化提示詞工程的完整知識。試著用 5W1H 方法論和構件地圖，設計你自己的結構化提示詞吧！
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('ch8')">← 第 8 章</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('practice')">互動實作 →</button>
+  </div>
+</section>
+
+<!-- ═══════════ 互動實作 ═══════════ -->
+<section class="chapter" id="practice">
+  <span class="chapter-badge">互動實作</span>
+  <h2>結構化提示詞產生器</h2>
+
+  <p>恭喜完成所有章節！現在試著自己動手組裝一個結構化提示詞。</p>
+  <p><strong>使用方式：</strong>勾選你需要的 XML 標籤 → 在下方填入內容 → 即時預覽完整提示詞 → 一鍵複製。</p>
+
+  <h3>Step 1：選擇要使用的構件</h3>
+  <div class="tag-grid" id="tag-grid"></div>
+
+  <h3>Step 2：填寫各構件內容</h3>
+  <div id="tag-editors"></div>
+  <div id="tag-editors-empty" class="callout info">請先在上方選擇至少一個構件標籤。</div>
+
+  <h3>Step 3：即時預覽</h3>
+  <div class="preview-box" id="preview-box">（選擇構件並填寫內容後，這裡會即時產生完整的結構化提示詞）</div>
+  <div style="margin-top:12px;display:flex;gap:12px;">
+    <button class="btn-copy" onclick="copyPrompt()">📋 複製提示詞</button>
+    <button class="btn btn-show" onclick="clearPractice()">清空重來</button>
+  </div>
+
+  <div class="callout success" style="margin-top:32px">
+    <strong>提示：</strong>設計完成後，可對照附錄的「品質自查表」逐項檢查你的結構化提示詞是否完整。
+  </div>
+
+  <div class="chapter-nav">
+    <button class="btn btn-secondary btn-nav" onclick="showChapter('appendix')">← 品質自查表</button>
+    <button class="btn btn-primary btn-nav" onclick="showChapter('ch0')">回到課程總覽</button>
+  </div>
+</section>
+
+</div><!-- /main-content -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<!-- Credit -->
+<div class="site-credit">Design by Ronghuei Peng with Claude Code's assistance.</div>
+
+<script>
+// ── Test Mode ──
+var testMode = false;
+function toggleTestMode() {
+  testMode = !testMode;
+  var btn = document.getElementById('test-toggle');
+  btn.classList.toggle('active', testMode);
+  updateSidebarLocks();
+  showToast(testMode ? '🔧 測試模式：已開啟，可自由跳關' : '🔒 測試模式：已關閉');
+}
+
+// ── Config ──
+var QUIZ_VERSION = 3;
+var chapters = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6','ch7','ch8','appendix','practice'];
+var chapterQuizzes = {
+  ch0: [], ch1: ['q1_1','q1_2','q1_3'], ch2: ['q2_1','q2_2','q2_3'],
+  ch3: ['q3_1','q3_2'], ch4: ['q4_1','q4_2','q4_3'], ch5: ['q5_1','q5_2','q5_3'],
+  ch6: ['q6_1','q6_2','q6_3'], ch7: ['q7_1','q7_2','q7_3'], ch8: ['q8_1','q8_2','q8_3'],
+  appendix: [], practice: []
+};
+
+// ── State ──
+var state = JSON.parse(localStorage.getItem('sp_progress') || '{}');
+if (!state.visited) state.visited = {};
+if (!state.quizzes) state.quizzes = {};
+if (state.version !== QUIZ_VERSION) {
+  state.quizzes = {};
+  state.version = QUIZ_VERSION;
+  saveState();
+}
+
+function saveState() {
+  localStorage.setItem('sp_progress', JSON.stringify(state));
+}
+
+// ── Gate Logic ──
+function isChapterPassed(chId) {
+  var q = chapterQuizzes[chId];
+  if (!q || q.length === 0) return true;
+  return q.every(function(qid) { return state.quizzes[qid] === true; });
+}
+
+function isChapterAccessible(chId) {
+  if (testMode) return true;
+  var idx = chapters.indexOf(chId);
+  if (idx <= 0) return true;
+  for (var i = 0; i < idx; i++) {
+    if (!isChapterPassed(chapters[i])) return false;
+  }
+  return true;
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+// ── Navigation ──
+function showChapter(id) {
+  if (!isChapterAccessible(id)) {
+    var idx = chapters.indexOf(id);
+    for (var i = 0; i < idx; i++) {
+      if (!isChapterPassed(chapters[i])) {
+        var names = {ch0:'課程總覽',ch1:'第1章',ch2:'第2章',ch3:'第3章',ch4:'第4章',ch5:'第5章',ch6:'第6章',ch7:'第7章',ch8:'第8章',appendix:'附錄',practice:'互動實作'};
+        showToast('🔒 請先完成「' + (names[chapters[i]] || chapters[i]) + '」的所有測驗');
+        return;
+      }
+    }
+    return;
+  }
+
+  document.querySelectorAll('.chapter').forEach(function(ch) { ch.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+
+  document.querySelectorAll('.chapter-item').forEach(function(item) {
+    item.classList.toggle('active', item.dataset.ch === id);
+  });
+
+  state.visited[id] = true;
+  saveState();
+  updateProgress();
+  updateSidebarLocks();
+  window.scrollTo(0, 0);
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ── Progress ──
+function updateProgress() {
+  var total = chapters.length;
+  var visited = Object.keys(state.visited).length;
+  var pct = Math.round((visited / total) * 100);
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  document.querySelectorAll('.chapter-item').forEach(function(item) {
+    var ch = item.dataset.ch;
+    if (state.visited[ch]) item.classList.add('completed');
+    if (isChapterPassed(ch)) {
+      item.classList.add('completed');
+    }
+  });
+}
+
+function updateSidebarLocks() {
+  document.querySelectorAll('.chapter-item').forEach(function(item) {
+    var ch = item.dataset.ch;
+    if (isChapterAccessible(ch)) {
+      item.classList.remove('locked');
+    } else {
+      item.classList.add('locked');
+    }
+  });
+}
+
+// ── Quiz: Single Choice ──
+function checkSingle(qid, correct) {
+  var selected = document.querySelector('input[name="' + qid + '"]:checked');
+  var fb = document.getElementById(qid + '_fb');
+  var card = document.getElementById(qid);
+
+  if (!selected) {
+    fb.className = 'feedback show neutral-fb';
+    fb.querySelector('.fb-label').textContent = '請先選擇一個答案';
+    fb.querySelector('.fb-label').className = 'fb-label';
+    return;
+  }
+
+  var isCorrect = selected.value === correct;
+  card.className = 'quiz-card ' + (isCorrect ? 'correct' : 'incorrect');
+  fb.className = 'feedback show ' + (isCorrect ? 'correct-fb' : 'incorrect-fb');
+  fb.querySelector('.fb-label').textContent = isCorrect ? '✓ 回答正確！' : '✗ 回答錯誤';
+  fb.querySelector('.fb-label').className = 'fb-label ' + (isCorrect ? 'correct' : 'incorrect');
+
+  state.quizzes[qid] = isCorrect;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Quiz: Multiple Choice ──
+function checkMulti(qid, correctArr) {
+  var checked = Array.from(document.querySelectorAll('input[name="' + qid + '"]:checked')).map(function(el) { return el.value; });
+  var fb = document.getElementById(qid + '_fb');
+  var card = document.getElementById(qid);
+
+  if (checked.length === 0) {
+    fb.className = 'feedback show neutral-fb';
+    fb.querySelector('.fb-label').textContent = '請至少選擇一個選項';
+    fb.querySelector('.fb-label').className = 'fb-label';
+    return;
+  }
+
+  var isCorrect = checked.length === correctArr.length && checked.every(function(v) { return correctArr.includes(v); });
+  card.className = 'quiz-card ' + (isCorrect ? 'correct' : 'incorrect');
+  fb.className = 'feedback show ' + (isCorrect ? 'correct-fb' : 'incorrect-fb');
+  fb.querySelector('.fb-label').textContent = isCorrect ? '✓ 回答正確！' : '✗ 回答錯誤';
+  fb.querySelector('.fb-label').className = 'fb-label ' + (isCorrect ? 'correct' : 'incorrect');
+
+  state.quizzes[qid] = isCorrect;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Quiz: Match ──
+function checkMatch(qid, correctMap) {
+  var fb = document.getElementById(qid + '_fb');
+  var card = document.getElementById(qid);
+  var allFilled = true;
+  var allCorrect = true;
+
+  for (var key in correctMap) {
+    var sel = document.getElementById(qid + '_' + key);
+    if (!sel || !sel.value) { allFilled = false; break; }
+    if (sel.value !== correctMap[key]) allCorrect = false;
+  }
+
+  if (!allFilled) {
+    fb.className = 'feedback show neutral-fb';
+    fb.querySelector('.fb-label').textContent = '請完成所有配對';
+    fb.querySelector('.fb-label').className = 'fb-label';
+    return;
+  }
+
+  card.className = 'quiz-card ' + (allCorrect ? 'correct' : 'incorrect');
+  fb.className = 'feedback show ' + (allCorrect ? 'correct-fb' : 'incorrect-fb');
+  fb.querySelector('.fb-label').textContent = allCorrect ? '✓ 回答正確！' : '✗ 回答錯誤';
+  fb.querySelector('.fb-label').className = 'fb-label ' + (allCorrect ? 'correct' : 'incorrect');
+
+  state.quizzes[qid] = allCorrect;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Quiz: Order ──
+function checkOrder(qid, correctMap) {
+  var fb = document.getElementById(qid + '_fb');
+  var card = document.getElementById(qid);
+  var allFilled = true;
+  var allCorrect = true;
+
+  for (var key in correctMap) {
+    var sel = document.getElementById(qid + '_' + key);
+    if (!sel || !sel.value) { allFilled = false; break; }
+    if (sel.value !== correctMap[key]) allCorrect = false;
+  }
+
+  if (!allFilled) {
+    fb.className = 'feedback show neutral-fb';
+    fb.querySelector('.fb-label').textContent = '請填寫所有順序';
+    fb.querySelector('.fb-label').className = 'fb-label';
+    return;
+  }
+
+  card.className = 'quiz-card ' + (allCorrect ? 'correct' : 'incorrect');
+  fb.className = 'feedback show ' + (allCorrect ? 'correct-fb' : 'incorrect-fb');
+  fb.querySelector('.fb-label').textContent = allCorrect ? '✓ 回答正確！' : '✗ 回答錯誤';
+  fb.querySelector('.fb-label').className = 'fb-label ' + (allCorrect ? 'correct' : 'incorrect');
+
+  state.quizzes[qid] = allCorrect;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Quiz: Fill in blank ──
+function checkFill(qid, correctMap) {
+  var fb = document.getElementById(qid + '_fb');
+  var card = document.getElementById(qid);
+  var allFilled = true;
+  var allCorrect = true;
+
+  for (var key in correctMap) {
+    var input = document.getElementById(qid + '_' + key);
+    if (!input || !input.value.trim()) { allFilled = false; break; }
+    var val = input.value.trim();
+    var acceptedArr = correctMap[key];
+    var found = false;
+    for (var i = 0; i < acceptedArr.length; i++) {
+      if (val.toLowerCase().indexOf(acceptedArr[i].toLowerCase()) !== -1) { found = true; break; }
+    }
+    if (!found) allCorrect = false;
+  }
+
+  if (!allFilled) {
+    fb.className = 'feedback show neutral-fb';
+    fb.querySelector('.fb-label').textContent = '請填寫所有空格';
+    fb.querySelector('.fb-label').className = 'fb-label';
+    return;
+  }
+
+  card.className = 'quiz-card ' + (allCorrect ? 'correct' : 'incorrect');
+  fb.className = 'feedback show ' + (allCorrect ? 'correct-fb' : 'incorrect-fb');
+  fb.querySelector('.fb-label').textContent = allCorrect ? '✓ 回答正確！' : '✗ 回答錯誤';
+  fb.querySelector('.fb-label').className = 'fb-label ' + (allCorrect ? 'correct' : 'incorrect');
+
+  state.quizzes[qid] = allCorrect;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Quiz: Show Reference ──
+function showRef(qid) {
+  var fb = document.getElementById(qid + '_fb');
+  fb.className = 'feedback show neutral-fb';
+  fb.querySelector('.fb-label').className = 'fb-label';
+
+  state.quizzes[qid] = true;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Drag-and-drop Assembly Quiz ──
+var dragQuizzes = {};
+
+function initDragQuiz(qid, chips) {
+  var quiz = { chips: chips, selected: null, zones: {} };
+  dragQuizzes[qid] = quiz;
+  renderDragPool(qid);
+}
+
+function renderDragPool(qid) {
+  var quiz = dragQuizzes[qid];
+  var pool = document.getElementById(qid + '_pool');
+  pool.innerHTML = '';
+  quiz.chips.forEach(function(tag) {
+    var chip = document.createElement('div');
+    chip.className = 'drag-chip';
+    chip.textContent = '<' + tag + '>';
+    chip.dataset.tag = tag;
+    // Check if placed
+    var isPlaced = false;
+    for (var z in quiz.zones) { if (quiz.zones[z] === tag) isPlaced = true; }
+    if (isPlaced) {
+      chip.classList.add('placed');
+    } else if (quiz.selected === tag) {
+      chip.classList.add('selected');
+    }
+    chip.onclick = function() {
+      if (isPlaced) return;
+      quiz.selected = (quiz.selected === tag) ? null : tag;
+      renderDragPool(qid);
+    };
+    pool.appendChild(chip);
+  });
+}
+
+function placeDragChip(qid, zone) {
+  var quiz = dragQuizzes[qid];
+  var target = document.querySelector('#' + qid + '_zones .drop-target[data-zone="' + zone + '"]');
+  // If zone already has a chip, remove it first
+  if (quiz.zones[zone]) {
+    delete quiz.zones[zone];
+    target.textContent = '？';
+    target.classList.remove('filled');
+    renderDragPool(qid);
+    return;
+  }
+  // If nothing selected, ignore
+  if (!quiz.selected) return;
+  quiz.zones[zone] = quiz.selected;
+  target.textContent = '<' + quiz.selected + '>';
+  target.classList.add('filled');
+  quiz.selected = null;
+  renderDragPool(qid);
+}
+
+function resetDrag(qid) {
+  var quiz = dragQuizzes[qid];
+  quiz.selected = null;
+  quiz.zones = {};
+  document.querySelectorAll('#' + qid + '_zones .drop-target').forEach(function(t) {
+    t.textContent = '？';
+    t.classList.remove('filled');
+  });
+  var card = document.getElementById(qid);
+  card.className = 'quiz-card';
+  var fb = document.getElementById(qid + '_fb');
+  fb.className = 'feedback';
+  renderDragPool(qid);
+}
+
+function checkDrag(qid, correctMap) {
+  var quiz = dragQuizzes[qid];
+  var fb = document.getElementById(qid + '_fb');
+  var card = document.getElementById(qid);
+
+  // Check all zones filled
+  var allFilled = true;
+  for (var z in correctMap) {
+    if (!quiz.zones[z]) { allFilled = false; break; }
+  }
+  if (!allFilled) {
+    fb.className = 'feedback show neutral-fb';
+    fb.querySelector('.fb-label').textContent = '請將所有構件放到對應位置';
+    fb.querySelector('.fb-label').className = 'fb-label';
+    return;
+  }
+
+  var allCorrect = true;
+  for (var z in correctMap) {
+    if (quiz.zones[z] !== correctMap[z]) { allCorrect = false; break; }
+  }
+
+  card.className = 'quiz-card ' + (allCorrect ? 'correct' : 'incorrect');
+  fb.className = 'feedback show ' + (allCorrect ? 'correct-fb' : 'incorrect-fb');
+  fb.querySelector('.fb-label').textContent = allCorrect ? '✓ 回答正確！' : '✗ 回答錯誤';
+  fb.querySelector('.fb-label').className = 'fb-label ' + (allCorrect ? 'correct' : 'incorrect');
+
+  state.quizzes[qid] = allCorrect;
+  saveState();
+  updateSidebarLocks();
+}
+
+// ── Practice Builder ──
+var practiceTagDefs = [
+  { tag: 'role', name: '角色定義', desc: '定義 AI 的身份與專業領域' },
+  { tag: 'persona', name: '人設語氣', desc: '設定 AI 的語氣、態度、說話風格' },
+  { tag: 'audience', name: '受眾對象', desc: '說明使用者是誰（如：一般客人、HR 人員）' },
+  { tag: 'context', name: '背景脈絡', desc: '提供任務的背景資訊或運作環境' },
+  { tag: 'knowledge', name: '知識庫', desc: '提供 AI 需要的事實資料（如菜單、地址）' },
+  { tag: 'rules', name: '行為規則', desc: '定義 AI 的行為邊界，建議分 critical / important / preferred' },
+  { tag: 'priorities', name: '優先級', desc: '當規則衝突時，定義取捨順序' },
+  { tag: 'skills', name: '技能定義', desc: '定義 AI 能做的事，含 trigger / steps / output' },
+  { tag: 'workflow', name: '工作流程', desc: '定義完整的工作步驟順序（思維鍊）' },
+  { tag: 'verification', name: '驗證機制', desc: '輸出後的品質檢查清單' },
+  { tag: 'clarification_policy', name: '反問策略', desc: '定義何時反問、問什麼、最多幾輪' },
+  { tag: 'output_format', name: '輸出格式', desc: '定義回覆的格式、長度、語言' },
+  { tag: 'error_handling', name: '異常處理', desc: '定義遇到超出範圍問題時的行為' },
+  { tag: 'examples', name: '校準範例', desc: '提供 good / bad response 範例，放最後效果最強' }
+];
+var selectedTags = {};
+
+function initPractice() {
+  var grid = document.getElementById('tag-grid');
+  grid.innerHTML = '';
+  practiceTagDefs.forEach(function(t) {
+    var chip = document.createElement('div');
+    chip.className = 'tag-chip' + (selectedTags[t.tag] ? ' selected' : '');
+    chip.textContent = '<' + t.tag + '> ' + t.name;
+    chip.title = t.desc;
+    chip.onclick = function() { toggleTag(t.tag); };
+    grid.appendChild(chip);
+  });
+  renderEditors();
+}
+
+function toggleTag(tag) {
+  if (selectedTags[tag]) {
+    delete selectedTags[tag];
+  } else {
+    selectedTags[tag] = '';
+  }
+  initPractice();
+}
+
+function renderEditors() {
+  var container = document.getElementById('tag-editors');
+  var empty = document.getElementById('tag-editors-empty');
+  var keys = Object.keys(selectedTags);
+  if (keys.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    updatePreview();
+    return;
+  }
+  empty.style.display = 'none';
+  container.innerHTML = '';
+  practiceTagDefs.forEach(function(t) {
+    if (!(t.tag in selectedTags)) return;
+    var div = document.createElement('div');
+    div.className = 'tag-editor';
+    var label = document.createElement('label');
+    label.textContent = '<' + t.tag + '> — ' + t.desc;
+    var textarea = document.createElement('textarea');
+    textarea.placeholder = '填寫 ' + t.name + ' 的內容...';
+    textarea.value = selectedTags[t.tag] || '';
+    textarea.oninput = function() {
+      selectedTags[t.tag] = this.value;
+      updatePreview();
+    };
+    div.appendChild(label);
+    div.appendChild(textarea);
+    container.appendChild(div);
+  });
+  updatePreview();
+}
+
+function updatePreview() {
+  var box = document.getElementById('preview-box');
+  var keys = Object.keys(selectedTags);
+  if (keys.length === 0) {
+    box.textContent = '（選擇構件並填寫內容後，這裡會即時產生完整的結構化提示詞）';
+    return;
+  }
+  var lines = [];
+  practiceTagDefs.forEach(function(t) {
+    if (!(t.tag in selectedTags)) return;
+    var content = selectedTags[t.tag] || '（請填寫內容）';
+    lines.push('<' + t.tag + '>');
+    lines.push(content);
+    lines.push('</' + t.tag + '>');
+    lines.push('');
+  });
+  box.textContent = lines.join('\n').replace(/\n$/, '');
+}
+
+function copyPrompt() {
+  var box = document.getElementById('preview-box');
+  var text = box.textContent;
+  if (text.indexOf('（選擇構件') === 0) {
+    showToast('請先選擇構件並填寫內容');
+    return;
+  }
+  navigator.clipboard.writeText(text).then(function() {
+    showToast('✓ 已複製到剪貼簿！');
+  }).catch(function() {
+    showToast('複製失敗，請手動選取');
+  });
+}
+
+function clearPractice() {
+  selectedTags = {};
+  initPractice();
+}
+
+// ── Init ──
+updateProgress();
+updateSidebarLocks();
+initPractice();
+initDragQuiz('q8_1', ['knowledge','role','skills','workflow','rules','verification','examples','output_format']);
+
+// Close sidebar when clicking outside on mobile
+document.addEventListener('click', function(e) {
+  var sidebar = document.getElementById('sidebar');
+  var toggle = document.querySelector('.menu-toggle');
+  if (window.innerWidth <= 768 && sidebar.classList.contains('open') &&
+      !sidebar.contains(e.target) && !toggle.contains(e.target)) {
+    sidebar.classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
